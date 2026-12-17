@@ -1,0 +1,85 @@
+# Montesion Eventos — independiente de WND Signage Cloud.
+# Contenedores, volúmenes y red propios. La base de datos no publica puertos.
+name: montesion
+
+services:
+  db:
+    image: public.ecr.aws/docker/library/postgres:16-alpine
+    container_name: montesion-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: montesion
+      POSTGRES_USER: montesion
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en .env}
+      TZ: America/Argentina/Buenos_Aires
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U montesion -d montesion"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits: { memory: 768m }
+
+  app:
+    build: ./app
+    image: montesion-app:latest
+    container_name: montesion-app
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://montesion:${POSTGRES_PASSWORD}@db:5432/montesion
+      APP_URL: ${APP_URL:-https://montesion.wnd.ar}
+      NODE_ENV: production
+      DATA_DIR: /data
+    volumes:
+      - appdata:/data
+    networks:
+      - internal
+      - proxy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    deploy:
+      resources:
+        limits: { memory: 1g }
+
+  backup:
+    image: public.ecr.aws/docker/library/postgres:16-alpine
+    container_name: montesion-backup
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGHOST: db
+      PGUSER: montesion
+      PGDATABASE: montesion
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_HOUR: ${BACKUP_HOUR:-04}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: America/Argentina/Buenos_Aires
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup-loop.sh:/backup-loop.sh:ro
+      - appdata:/data:ro
+    entrypoint: ["/bin/sh", "/backup-loop.sh"]
+    networks: [internal]
+
+volumes:
+  pgdata:
+  appdata:
+
+networks:
+  internal:
+    internal: true
+  # Red del proxy inverso existente (Caddy de WND). Sólo se conecta la app, nunca la base.
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?Definí PROXY_NETWORK en .env (red Docker del Caddy existente)}
