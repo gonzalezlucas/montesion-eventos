@@ -6,6 +6,7 @@ import { AlertTriangle, RotateCcw } from "lucide-react";
 import { api } from "@/lib/client";
 import { EVENT_TYPES, buildTitle, type EventTypeKey } from "@/lib/labels";
 import { Field, Spinner, cx } from "@/components/ui";
+import { TimeSelect } from "@/components/TimeSelect";
 
 export type EventFormValues = {
   type: EventTypeKey;
@@ -146,9 +147,9 @@ export function EventForm({ initial, eventId }: { initial: EventFormValues; even
           </Field>
 
           <Field label="Fecha del evento"><input className="input" type="date" required value={v.date} onChange={(e) => set("date", e.target.value)} /></Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Horario de inicio"><input className="input" type="time" required value={v.startTime} onChange={(e) => set("startTime", e.target.value)} /></Field>
-            <Field label="Finalización (opcional)"><input className="input" type="time" value={v.endTime} onChange={(e) => set("endTime", e.target.value)} /></Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Horario de inicio"><TimeSelect required value={v.startTime} onChange={(x) => set("startTime", x)} /></Field>
+            <Field label="Finalización (opcional)" hint={v.endTime && v.endTime <= v.startTime ? "Termina al día siguiente." : undefined}><TimeSelect optional value={v.endTime} onChange={(x) => set("endTime", x)} /></Field>
           </div>
           {sameDay.length > 0 && (
             <div className="flex gap-2 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn sm:col-span-2">

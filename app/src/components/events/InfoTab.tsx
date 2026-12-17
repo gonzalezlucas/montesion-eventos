@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, XCircle, CalendarClock, RotateCcw, Phone } from "lucide-react";
+import { TimeSelect } from "@/components/TimeSelect";
 import { api, fDate, fDateTime } from "@/lib/client";
 import { EVENT_TYPES, LIST_STATUS, type EventTypeKey } from "@/lib/labels";
 import { Field, Modal, useToast, confirmDialog } from "@/components/ui";
@@ -92,7 +93,7 @@ export function InfoTab({ event, counts, onChange }: { event: EventVM; counts: C
         <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); act({ action: "reschedule", date, startTime: time }, "Evento reprogramado."); }}>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Nueva fecha"><input className="input" type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-            <Field label="Horario de inicio"><input className="input" type="time" required value={time} onChange={(e) => setTime(e.target.value)} /></Field>
+            <Field label="Horario de inicio"><TimeSelect required value={time} onChange={setTime} /></Field>
           </div>
           <div className="flex justify-end"><button className="btn-primary">Guardar</button></div>
         </form>

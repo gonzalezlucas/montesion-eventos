@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { TimeSelect } from "@/components/TimeSelect";
 import { api, fLong } from "@/lib/client";
 import { Modal, Field, useToast } from "./ui";
 
@@ -84,7 +85,7 @@ export function PendingCompletion({ events }: { events: PendingEvent[] }) {
               <input className="input" type="date" required value={date} onChange={(x) => setDate(x.target.value)} />
             </Field>
             <Field label="Horario de inicio">
-              <input className="input" type="time" required value={time} onChange={(x) => setTime(x.target.value)} />
+              <TimeSelect required value={time} onChange={setTime} />
             </Field>
           </div>
           <div className="flex justify-end gap-2">
