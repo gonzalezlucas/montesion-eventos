@@ -61,7 +61,7 @@ export function GuestForm({ token }: { token: string }) {
   const closed = s.event.listStatus === "CLOSED";
   const tableLabel = (x: G) => (x.tableNumber == null ? "Sin mesa" : x.tableName || `Mesa ${x.tableNumber}`);
   const dietGuests = s.guests.filter((x) => x.dietTypes.length).sort((a, b) => a.lastName.localeCompare(b.lastName, "es"));
-  const dietPick = s.guests.filter((x) => !x.dietTypes.length && (!dq || norm(`${x.lastName} ${x.firstName} ${x.firstName}`).includes(norm(dq)))).sort((a, b) => a.lastName.localeCompare(b.lastName, "es")).slice(0, 50);
+  const dietPick = s.guests.filter((x) => !x.dietTypes.length && (!dq || norm(`${x.lastName} ${x.firstName} ${x.firstName}`).includes(norm(dq)))).sort((a, b) => a.lastName.localeCompare(b.lastName, "es"));
   const shown = s.guests.filter((x) => !q || norm(`${x.lastName} ${x.firstName}`).includes(norm(q)));
 
   if (done)
@@ -307,7 +307,8 @@ export function GuestForm({ token }: { token: string }) {
                     <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
                     <input className="input pl-9" autoFocus placeholder="Buscar por nombre o apellido" value={dq} onChange={(e) => setDq(e.target.value)} />
                   </div>
-                  <ul className="max-h-60 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line">
+                  <p className="text-xs text-muted">{dq ? `Coincidencias: ${dietPick.length}` : `${dietPick.length} invitados para elegir · escribí para filtrar`}</p>
+                  <ul className="max-h-72 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line">
                     {dietPick.length === 0 && <li className="px-4 py-3 text-sm text-muted">No hay invitados que coincidan.</li>}
                     {dietPick.map((x) => (
                       <li key={x.id}><button type="button" className="w-full px-4 py-2.5 text-left hover:bg-sand" onClick={() => setDiet({ ...diet, id: x.id })}>

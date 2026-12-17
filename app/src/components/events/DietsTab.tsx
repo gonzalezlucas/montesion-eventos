@@ -21,7 +21,7 @@ export function DietsTab({ event, onChange }: { event: EventVM; onChange: () => 
     () => (guests ?? []).filter((g) => g.dietTypes.length).sort((a, b) => (a.tableNumber ?? 1e9) - (b.tableNumber ?? 1e9) || a.lastName.localeCompare(b.lastName, "es")),
     [guests],
   );
-  const pick = (guests ?? []).filter((g) => !g.dietTypes.length && (!q || norm(`${g.lastName} ${g.firstName} ${g.firstName}`).includes(norm(q)))).slice(0, 50);
+  const pick = (guests ?? []).filter((g) => !g.dietTypes.length && (!q || norm(`${g.lastName} ${g.firstName} ${g.firstName}`).includes(norm(q))));
 
   const save = async (id: string, v: DietValue) => {
     try {
@@ -102,7 +102,8 @@ export function DietsTab({ event, onChange }: { event: EventVM; onChange: () => 
                   <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
                   <input className="input pl-9" autoFocus placeholder="Buscar invitado" value={q} onChange={(e) => setQ(e.target.value)} />
                 </div>
-                <ul className="max-h-60 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line">
+                <p className="text-xs text-muted">{q ? `Coincidencias: ${pick.length}` : `${pick.length} invitados para elegir · escribí para filtrar`}</p>
+                  <ul className="max-h-72 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line">
                   {pick.length === 0 && <li className="px-4 py-3 text-sm text-muted">No hay invitados que coincidan.</li>}
                   {pick.map((g) => (
                     <li key={g.id}><button type="button" className="w-full px-4 py-2.5 text-left hover:bg-sand" onClick={() => setEdit({ ...edit, id: g.id })}>
