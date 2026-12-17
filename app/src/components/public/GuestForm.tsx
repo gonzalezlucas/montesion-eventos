@@ -9,6 +9,7 @@ import { LIST_STATUS } from "@/lib/labels";
 import { Field, Modal, Spinner, useToast, cx } from "@/components/ui";
 import { BulkAdd } from "@/components/events/BulkAdd";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Credit } from "@/components/Credit";
 import { VendorFields, emptyVendor, type VendorValues } from "@/components/events/VendorForm";
 
 type G = { id: string; firstName: string; lastName: string; tableNumber: number | null; tableName: string | null; dietTypes: string[]; dietNotes: string | null };
@@ -348,7 +349,10 @@ function Shell({ children }: { children: React.ReactNode }) {
           <p className="mt-1 text-[11px] tracking-[0.35em] text-muted uppercase">Eventos</p>
         </div>
         {children}
-        <p className="pb-4 text-center text-xs text-muted">Montesion Eventos · Bahía Blanca</p>
+        <div className="pb-4 text-center">
+          <p className="text-xs text-muted">Montesion Eventos · Bahía Blanca</p>
+          <Credit className="mt-1" />
+        </div>
       </div>
     </div>
   );

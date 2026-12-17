@@ -1,5 +1,6 @@
 "use client";
 
+import { Credit } from "@/components/Credit";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -84,6 +85,7 @@ export function AppShell({ user, pending, children }: { user: U; pending: Pendin
             <button className={cx("btn-ghost btn-sm w-full text-muted", collapsed ? "justify-center" : "justify-start")} onClick={toggle} title={collapsed ? "Expandir menú" : "Contraer menú"}>
               {collapsed ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" /> Contraer menú</>}
             </button>
+            {!collapsed && <Credit className="px-3 pt-2" />}
           </div>
         </aside>
 
@@ -99,6 +101,7 @@ export function AppShell({ user, pending, children }: { user: U; pending: Pendin
                 </button>
               </div>
               {nav(false)}
+              <Credit className="mt-auto px-5 pt-3" />
             </aside>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { Credit } from "@/components/Credit";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { LoginForm } from "./LoginForm";
@@ -23,6 +24,7 @@ export default async function LoginPage() {
           <LoginForm />
         </div>
         <p className="mt-6 text-center text-xs text-muted">Acceso exclusivo para personal de Montesion Eventos.</p>
+        <Credit className="mt-2 text-center" />
       </div>
     </div>
   );
