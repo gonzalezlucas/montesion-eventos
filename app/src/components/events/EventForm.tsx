@@ -99,7 +99,7 @@ export function EventForm({ initial, eventId }: { initial: EventFormValues; even
                   type="button"
                   key={t}
                   onClick={() => set("type", t)}
-                  className={cx("btn border text-[15px]", v.type === t ? "border-gold bg-gold-soft text-ink" : "border-line bg-white text-ink/75 hover:border-gold-light")}
+                  className={cx("btn border text-[15px]", v.type === t ? "border-gold bg-gold-soft text-ink" : "border-line bg-surface text-ink/75 hover:border-gold-light")}
                 >
                   {EVENT_TYPES[t]}
                 </button>
@@ -182,7 +182,7 @@ export function EventForm({ initial, eventId }: { initial: EventFormValues; even
               type="button"
               key={String(val)}
               onClick={() => set("hasTables", val as boolean)}
-              className={cx("btn justify-start border", v.hasTables === val ? "border-gold bg-gold-soft" : "border-line bg-white text-ink/75")}
+              className={cx("btn justify-start border", v.hasTables === val ? "border-gold bg-gold-soft" : "border-line bg-surface text-ink/75")}
             >
               <span className={cx("size-4 rounded-full border-2", v.hasTables === val ? "border-gold bg-gold" : "border-line")} />
               {label as string}

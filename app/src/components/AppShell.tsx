@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { api, fDateTime } from "@/lib/client";
 import { cx, ToastProvider } from "./ui";
+import { ThemeToggle } from "./ThemeToggle";
 import { PendingCompletion, type PendingEvent } from "./PendingCompletion";
 
 type U = { name: string; role: "ADMIN" | "ORGANIZER" | "RECEPTION"; username: string };
@@ -66,14 +67,14 @@ export function AppShell({ user, pending, children }: { user: U; pending: Pendin
     <ToastProvider>
       <div className="flex min-h-dvh">
         {/* Barra lateral escritorio */}
-        <aside className={cx("no-print sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-white transition-[width] lg:flex", collapsed ? "w-[76px]" : "w-64")}>
+        <aside className={cx("no-print sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface transition-[width] lg:flex", collapsed ? "w-[76px]" : "w-64")}>
           <div className={cx("flex items-center px-5 pt-6 pb-5", collapsed && "justify-center px-2")}>
             {collapsed ? (
               <span className="font-serif text-2xl font-semibold text-gold">M</span>
             ) : (
               <div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/api/logo" alt="Montesion" className="h-12 w-auto" />
+                <img src="/api/logo" alt="Montesion" className="logo-img h-12 w-auto" />
                 <div className="mt-1 text-[11px] tracking-[0.25em] text-muted uppercase">Gestión de eventos</div>
               </div>
             )}
@@ -89,10 +90,10 @@ export function AppShell({ user, pending, children }: { user: U; pending: Pendin
         {/* Menú móvil */}
         {mobileOpen && (
           <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setMobileOpen(false)}>
-            <aside className="flex h-full w-72 flex-col bg-white pb-4" onClick={(e) => e.stopPropagation()}>
+            <aside className="flex h-full w-72 flex-col bg-surface pb-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between px-5 pt-5 pb-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/api/logo" alt="Montesion" className="h-11 w-auto" />
+                <img src="/api/logo" alt="Montesion" className="logo-img h-11 w-auto" />
                 <button className="btn-ghost btn-sm" onClick={() => setMobileOpen(false)} aria-label="Cerrar menú">
                   <X className="size-5" />
                 </button>
@@ -108,8 +109,9 @@ export function AppShell({ user, pending, children }: { user: U; pending: Pendin
               <Menu className="size-5" />
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/api/logo" alt="Montesion" className="h-8 w-auto lg:hidden" />
+            <img src="/api/logo" alt="Montesion" className="logo-img h-8 w-auto lg:hidden" />
             <div className="flex-1" />
+            <ThemeToggle />
             {user.role !== "RECEPTION" && <Bell_ />}
             <UserMenu user={user} />
           </header>
@@ -152,7 +154,7 @@ function Bell_() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-line bg-white shadow-xl">
+        <div className="absolute right-0 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-line bg-surface shadow-xl">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <span className="font-serif text-lg font-semibold">Notificaciones</span>
             {data.unread > 0 && (
@@ -205,7 +207,7 @@ function UserMenu({ user }: { user: U }) {
   return (
     <div className="relative" ref={ref}>
       <button className="btn-ghost btn-sm gap-2" onClick={() => setOpen((o) => !o)}>
-        <span className="flex size-8 items-center justify-center rounded-full bg-ink text-sm font-medium text-white">
+        <span className="flex size-8 items-center justify-center rounded-full bg-ink text-sm font-medium text-cream">
           {user.name.charAt(0).toUpperCase()}
         </span>
         <span className="hidden text-left sm:block">
@@ -214,7 +216,7 @@ function UserMenu({ user }: { user: U }) {
         </span>
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-xl">
+        <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-line bg-surface py-1 shadow-xl">
           <Link href="/perfil" className="flex items-center gap-2 px-4 py-2.5 text-[15px] hover:bg-cream" onClick={() => setOpen(false)}>
             <KeyRound className="size-4 text-muted" /> Cambiar contraseña
           </Link>

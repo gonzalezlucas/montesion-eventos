@@ -43,10 +43,10 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         <Link href="/eventos/nuevo" className="btn-gold"><Plus className="size-4" /> Nuevo evento</Link>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex gap-1 overflow-x-auto rounded-xl bg-white p-1 ring-1 ring-line">
+        <div className="flex gap-1 overflow-x-auto rounded-xl bg-surface p-1 ring-1 ring-line">
           {TABS.map(([k, l]) => (
             <Link key={k} href={`/eventos?tab=${k}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-              className={cx("rounded-lg px-3.5 py-2 text-sm whitespace-nowrap", tab === k ? "bg-ink text-white" : "text-ink/70 hover:bg-sand")}>
+              className={cx("rounded-lg px-3.5 py-2 text-sm whitespace-nowrap", tab === k ? "bg-ink text-cream" : "text-ink/70 hover:bg-sand")}>
               {l}
             </Link>
           ))}

@@ -182,7 +182,7 @@ export function ImportTab({ event, onChange }: { event: EventVM; onChange: () =>
           {rows.length > 0 && (
             <div className="mt-4 max-h-[60vh] overflow-auto rounded-xl border border-line">
               <table className="table-base text-sm">
-                <thead className="sticky top-0 bg-white">
+                <thead className="sticky top-0 bg-surface">
                   <tr><th className="w-10"></th><th>Apellido</th><th>Nombre</th>{T && <th className="w-24">Mesa</th>}<th>Estado</th></tr>
                 </thead>
                 <tbody>

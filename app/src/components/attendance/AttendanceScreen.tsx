@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Search, X, Maximize, Minimize, UserPlus, Check, Undo2, WifiOff, Users, Briefcase, RefreshCw } from "lucide-react";
 import { api, fTime, norm } from "@/lib/client";
 import { Field, Modal, Spinner, useToast, cx } from "@/components/ui";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { VendorFields, emptyVendor } from "@/components/events/VendorForm";
 
 type Row = {
@@ -150,11 +151,11 @@ export function AttendanceScreen({ event, user }: { event: { id: string; title: 
           <button className="ml-2 rounded-lg bg-white/20 px-3 py-1 text-sm" onClick={() => sync(true)}><RefreshCw className="inline size-4" /> Reintentar</button>
         </div>
       )}
-      <header className="border-b border-line bg-white px-3 py-3 sm:px-6">
+      <header className="border-b border-line bg-surface px-3 py-3 sm:px-6">
         <div className="flex items-center gap-3">
           <Link href={user.isManager ? `/eventos/${event.id}?tab=asistencia` : "/asistencia"} className="btn-ghost btn-sm" aria-label="Volver"><ArrowLeft className="size-5" /></Link>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/api/logo" alt="Montesion" className="hidden h-10 w-auto sm:block" />
+          <img src="/api/logo" alt="Montesion" className="logo-img hidden h-10 w-auto sm:block" />
           <div className="min-w-0 flex-1 sm:border-l sm:border-line sm:pl-4">
             <div className="text-xs tracking-[0.25em] text-gold uppercase">Control de asistencia</div>
             <div className="truncate font-serif text-xl font-semibold sm:text-2xl">{event.title}</div>
@@ -165,6 +166,7 @@ export function AttendanceScreen({ event, user }: { event: { id: string; title: 
           {user.canAddLate && (
             <button className="btn-outline btn-sm" onClick={() => setLate(true)}><UserPlus className="size-4" /><span className="hidden md:inline">Último momento</span></button>
           )}
+          <ThemeToggle className="btn-outline btn-sm" />
           <button className="btn-outline btn-sm" onClick={toggleFull} aria-label="Pantalla completa">{full ? <Minimize className="size-4" /> : <Maximize className="size-4" />}</button>
         </div>
       </header>
@@ -172,16 +174,16 @@ export function AttendanceScreen({ event, user }: { event: { id: string; title: 
       <div className="sticky top-0 z-30 border-b border-line bg-cream/95 px-3 pt-3 pb-3 backdrop-blur sm:px-6">
         <div className="mx-auto grid max-w-6xl gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl bg-white p-1 ring-1 ring-line">
+            <div className="flex rounded-xl bg-surface p-1 ring-1 ring-line">
               {([["guest", "Invitados", Users], ["vendor", "Proveedores", Briefcase]] as const).map(([k, l, Icon]) => (
-                <button key={k} onClick={() => setTab(k)} className={cx("flex min-h-11 items-center gap-2 rounded-lg px-4 text-[15px]", tab === k ? "bg-ink text-white" : "text-ink/70")}>
+                <button key={k} onClick={() => setTab(k)} className={cx("flex min-h-11 items-center gap-2 rounded-lg px-4 text-[15px]", tab === k ? "bg-ink text-cream" : "text-ink/70")}>
                   <Icon className="size-4" />{l}
                 </button>
               ))}
             </div>
             <div className="ml-auto grid grid-cols-3 gap-2 text-center">
               {[["Total", total, "text-ink"], ["Presentes", presentCount, "text-ok"], ["Pendientes", total - presentCount, "text-warn"]].map(([l, v, c]) => (
-                <div key={l as string} className="min-w-20 rounded-xl bg-white px-3 py-1.5 ring-1 ring-line">
+                <div key={l as string} className="min-w-20 rounded-xl bg-surface px-3 py-1.5 ring-1 ring-line">
                   <div className={cx("font-serif text-2xl leading-tight font-semibold", c as string)}>{v}</div>
                   <div className="text-[11px] text-muted uppercase">{l}</div>
                 </div>
@@ -203,7 +205,7 @@ export function AttendanceScreen({ event, user }: { event: { id: string; title: 
               />
               {q && <button className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-sand" onClick={() => { setQ(""); searchRef.current?.focus(); }} aria-label="Limpiar búsqueda"><X className="size-5" /></button>}
             </div>
-            <div className="flex rounded-2xl bg-white p-1 ring-1 ring-line">
+            <div className="flex rounded-2xl bg-surface p-1 ring-1 ring-line">
               {([["all", "Todos"], ["pending", "Pendientes"], ["present", "Presentes"]] as const).map(([k, l]) => (
                 <button key={k} onClick={() => setFilter(k)} className={cx("min-h-12 rounded-xl px-4 text-[15px]", filter === k ? "bg-gold text-white" : "text-ink/70")}>{l}</button>
               ))}
@@ -227,7 +229,7 @@ export function AttendanceScreen({ event, user }: { event: { id: string; title: 
               const busy = pending.has(k);
               const present = Boolean(r.checkedInAt);
               return (
-                <li key={k} className={cx("flex items-center gap-3 rounded-2xl border px-4 py-3 transition-colors", present ? "border-ok/40 bg-ok-soft" : "border-line bg-white")}>
+                <li key={k} className={cx("flex items-center gap-3 rounded-2xl border px-4 py-3 transition-colors", present ? "border-ok/40 bg-ok-soft" : "border-line bg-surface")}>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[19px] leading-tight">
                       <span className="font-semibold">{r.lastName}</span>, {r.firstName}
@@ -308,7 +310,7 @@ function LateAdd({ open, onClose, eventId, hasTables, defaultKind, initial, onDo
       <form className="grid gap-4" onSubmit={submit}>
         <div className="flex rounded-xl bg-cream p-1">
           {([["guest", "Invitado"], ["vendor", "Proveedor"]] as const).map(([k, l]) => (
-            <button type="button" key={k} onClick={() => setKind(k)} className={cx("min-h-10 flex-1 rounded-lg", kind === k ? "bg-white shadow-sm" : "text-muted")}>{l}</button>
+            <button type="button" key={k} onClick={() => setKind(k)} className={cx("min-h-10 flex-1 rounded-lg", kind === k ? "bg-surface shadow-sm" : "text-muted")}>{l}</button>
           ))}
         </div>
         {kind === "guest" ? (

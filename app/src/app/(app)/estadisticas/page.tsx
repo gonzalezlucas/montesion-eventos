@@ -34,9 +34,9 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-4xl font-semibold">Estadísticas</h1>
-        <div className="flex gap-1 rounded-xl bg-white p-1 ring-1 ring-line">
+        <div className="flex gap-1 rounded-xl bg-surface p-1 ring-1 ring-line">
           {[year - 1, year, year + 1].map((y) => (
-            <Link key={y} href={`/estadisticas?anio=${y}`} className={y === year ? "rounded-lg bg-ink px-3 py-1.5 text-sm text-white" : "rounded-lg px-3 py-1.5 text-sm text-ink/70 hover:bg-sand"}>{y}</Link>
+            <Link key={y} href={`/estadisticas?anio=${y}`} className={y === year ? "rounded-lg bg-ink px-3 py-1.5 text-sm text-cream" : "rounded-lg px-3 py-1.5 text-sm text-ink/70 hover:bg-sand"}>{y}</Link>
           ))}
         </div>
       </div>

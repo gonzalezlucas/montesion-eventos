@@ -25,17 +25,17 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        className={cx("max-h-[92dvh] w-full overflow-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl", wide ? "sm:max-w-3xl" : "sm:max-w-lg")}
+        className={cx("max-h-[92dvh] w-full overflow-auto rounded-t-2xl bg-surface shadow-xl sm:rounded-2xl", wide ? "sm:max-w-3xl" : "sm:max-w-lg")}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-white px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-5 py-4">
           <h2 className="text-2xl font-semibold">{title}</h2>
           <button className="btn-ghost btn-sm -mr-2" onClick={onClose} aria-label="Cerrar">
             <X className="size-5" />
           </button>
         </div>
         <div className="px-5 py-5">{children}</div>
-        {footer && <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-line bg-white px-5 py-3">{footer}</div>}
+        {footer && <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-3">{footer}</div>}
       </div>
     </div>
   );
@@ -61,9 +61,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             className={cx(
               "pointer-events-auto flex max-w-md items-start gap-2 rounded-xl px-4 py-3 text-[15px] shadow-lg",
-              t.kind === "ok" && "bg-ink text-white",
+              t.kind === "ok" && "bg-ink text-cream",
               t.kind === "error" && "bg-bad text-white",
-              t.kind === "info" && "bg-white text-ink ring-1 ring-line",
+              t.kind === "info" && "bg-surface text-ink ring-1 ring-line",
             )}
           >
             {t.kind === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : t.kind === "error" ? <AlertCircle className="mt-0.5 size-4 shrink-0" /> : <Info className="mt-0.5 size-4 shrink-0" />}
@@ -119,7 +119,7 @@ const STATUS_TONES: Record<string, string> = {
   PENDING: "bg-warn-soft text-warn",
   IN_PROGRESS: "bg-sand text-ink/80",
   RECEIVED: "bg-ok-soft text-ok",
-  CLOSED: "bg-ink/90 text-white",
+  CLOSED: "bg-ink/90 text-cream",
 };
 export function StatusBadge({ value, label }: { value: string; label: string }) {
   return <span className={cx("badge", STATUS_TONES[value] || "bg-sand text-ink")}>{label}</span>;

@@ -44,7 +44,7 @@ export function SettingsForm({ initial }: { initial: S }) {
         <div className="flex flex-wrap items-center gap-4">
           <div className="rounded-xl border border-line bg-cream p-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/logo?v=${logoV}`} alt="Logo actual" className="h-16 w-auto" />
+            <img src={`/api/logo?v=${logoV}`} alt="Logo actual" className="logo-img h-16 w-auto" />
           </div>
           <div className="grid gap-2">
             <button className="btn-outline btn-sm" onClick={() => file.current?.click()}><Upload className="size-4" /> Subir logo (PNG)</button>

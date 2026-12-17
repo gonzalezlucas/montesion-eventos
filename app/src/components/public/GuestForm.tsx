@@ -6,6 +6,7 @@ import { api, norm } from "@/lib/client";
 import { LIST_STATUS } from "@/lib/labels";
 import { Field, Modal, Spinner, useToast, cx } from "@/components/ui";
 import { BulkAdd } from "@/components/events/BulkAdd";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { VendorFields, emptyVendor, type VendorValues } from "@/components/events/VendorForm";
 
 type G = { id: string; firstName: string; lastName: string; tableNumber: number | null; tableName: string | null };
@@ -231,11 +232,12 @@ export function GuestForm({ token }: { token: string }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-cream px-3 py-6 sm:py-10">
+    <div className="relative min-h-dvh bg-cream px-3 py-6 sm:py-10">
+      <div className="absolute top-3 right-3"><ThemeToggle /></div>
       <div className="mx-auto grid max-w-xl gap-4">
         <div className="text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/api/logo" alt="Montesion Eventos" className="mx-auto h-16 w-auto" />
+          <img src="/api/logo" alt="Montesion Eventos" className="logo-img mx-auto h-16 w-auto" />
           <p className="mt-1 text-[11px] tracking-[0.35em] text-muted uppercase">Eventos</p>
         </div>
         {children}

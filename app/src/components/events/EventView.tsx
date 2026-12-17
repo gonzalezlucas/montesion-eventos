@@ -68,10 +68,10 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
         </div>
 
         <div className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
-          <div className="flex w-max gap-1 rounded-xl bg-white p-1 ring-1 ring-line">
+          <div className="flex w-max gap-1 rounded-xl bg-surface p-1 ring-1 ring-line">
             {tabs.map(([k, l, Icon]) => (
               <button key={k} onClick={() => go(k)}
-                className={cx("flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap", tab === k ? "bg-ink text-white" : "text-ink/70 hover:bg-sand")}>
+                className={cx("flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap", tab === k ? "bg-ink text-cream" : "text-ink/70 hover:bg-sand")}>
                 <Icon className="size-4" strokeWidth={1.7} /> {l}
               </button>
             ))}
