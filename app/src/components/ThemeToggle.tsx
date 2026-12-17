@@ -3,10 +3,7 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
-export const THEME_KEY = "ms-theme";
-
-/** Script que se ejecuta antes de pintar para evitar parpadeos. */
-export const themeInitScript = `try{if(localStorage.getItem("${THEME_KEY}")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
+import { THEME_KEY } from "@/lib/theme";
 
 export function ThemeToggle({ className = "btn-ghost btn-sm", withLabel = false }: { className?: string; withLabel?: boolean }) {
   const [dark, setDark] = useState(false);

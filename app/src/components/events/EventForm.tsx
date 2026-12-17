@@ -7,6 +7,7 @@ import { api } from "@/lib/client";
 import { EVENT_TYPES, buildTitle, type EventTypeKey } from "@/lib/labels";
 import { Field, Spinner, cx } from "@/components/ui";
 import { TimeSelect } from "@/components/TimeSelect";
+import { PhoneInput } from "@/components/PhoneInput";
 
 export type EventFormValues = {
   type: EventTypeKey;
@@ -34,8 +35,8 @@ export const emptyEvent: EventFormValues = {
   corporateName: "", title: "", titleCustomized: false, hasTables: true, tableCount: "", tableCapacity: "", tableNames: "",
 };
 
-export function EventForm({ initial, eventId }: { initial: EventFormValues; eventId?: string }) {
-  const [v, setV] = useState(initial);
+export function EventForm({ initial, eventId }: { initial: Partial<EventFormValues>; eventId?: string }) {
+  const [v, setV] = useState<EventFormValues>(() => ({ ...emptyEvent, ...initial }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sameDay, setSameDay] = useState<{ id: string; title: string }[]>([]);
@@ -161,8 +162,8 @@ export function EventForm({ initial, eventId }: { initial: EventFormValues; even
           )}
 
           <Field label="Persona de contacto (nombre y apellido)"><input className="input" required value={v.contactName} onChange={(e) => set("contactName", e.target.value)} /></Field>
-          <Field label="Celular con WhatsApp" hint="Ej.: 291 15 412-3456 o +54 9 291 412-3456">
-            <input className="input" type="tel" inputMode="tel" required value={v.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} />
+          <Field label="Celular con WhatsApp" hint="Característica sin 0 y número sin 15. Ej.: 291 412-3456">
+            <PhoneInput required value={v.contactPhone} onChange={(x) => set("contactPhone", x)} />
           </Field>
           <Field label="Cantidad estimada de invitados"><input className="input" type="number" min={0} max={5000} value={v.estimatedGuests} onChange={(e) => set("estimatedGuests", e.target.value)} /></Field>
           <Field label="Observaciones internas" className="sm:col-span-2">

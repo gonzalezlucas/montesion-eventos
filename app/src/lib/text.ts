@@ -52,7 +52,8 @@ export function toWhatsAppNumber(raw: string): string {
       rest = removeLocal15(rest);
       return "549" + rest;
     }
-    return "54" + rest;
+    rest = rest.slice(1).replace(/^0/, "");
+    return "549" + removeLocal15(rest);
   }
   d = d.replace(/^0/, "");
   d = removeLocal15(d);

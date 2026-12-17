@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/jost";
 import "@fontsource-variable/cormorant-garamond";
 import "./globals.css";
-import { themeInitScript } from "@/components/ThemeToggle";
+import { themeInitScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: { default: "Montesion Eventos", template: "%s · Montesion Eventos" },

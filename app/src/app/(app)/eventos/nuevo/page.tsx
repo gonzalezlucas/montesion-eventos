@@ -1,5 +1,5 @@
 import { requirePageUser, MANAGERS } from "@/lib/auth";
-import { EventForm, emptyEvent } from "@/components/events/EventForm";
+import { EventForm } from "@/components/events/EventForm";
 
 export const metadata = { title: "Nuevo evento" };
 
@@ -10,7 +10,7 @@ export default async function NewEvent({ searchParams }: { searchParams: Promise
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-5 text-4xl font-semibold">Nuevo evento</h1>
-      <EventForm initial={{ ...emptyEvent, date }} />
+      <EventForm initial={{ date }} />
     </div>
   );
 }

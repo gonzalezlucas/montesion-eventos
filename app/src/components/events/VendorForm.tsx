@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { VENDOR_ROLES } from "@/lib/labels";
 import { Field } from "@/components/ui";
+import { PhoneInput } from "@/components/PhoneInput";
 
 export type VendorValues = { lastName: string; firstName: string; role: string; phone: string; notes: string };
 export const emptyVendor: VendorValues = { lastName: "", firstName: "", role: "Fotógrafo", phone: "", notes: "" };
@@ -26,9 +27,9 @@ export function VendorFields({ value, onChange }: { value: VendorValues; onChang
       {isOther ? (
         <Field label="¿Cuál?"><input className="input" required value={other} onChange={(e) => { setOther(e.target.value); set("role", e.target.value || "Otro"); }} /></Field>
       ) : (
-        <Field label="Número de celular"><input className="input" type="tel" inputMode="tel" value={value.phone} onChange={(e) => set("phone", e.target.value)} /></Field>
+        <Field label="Número de celular"><PhoneInput value={value.phone} onChange={(x) => set("phone", x)} /></Field>
       )}
-      {isOther && <Field label="Número de celular"><input className="input" type="tel" inputMode="tel" value={value.phone} onChange={(e) => set("phone", e.target.value)} /></Field>}
+      {isOther && <Field label="Número de celular"><PhoneInput value={value.phone} onChange={(x) => set("phone", x)} /></Field>}
       <Field label="Observaciones (opcional)" className={isOther ? "" : "sm:col-span-2"}><input className="input" value={value.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
     </div>
   );
