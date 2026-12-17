@@ -3,9 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { X, CheckCircle2, AlertCircle, Info, Loader2 } from "lucide-react";
 
-export function cx(...c: (string | false | null | undefined)[]) {
-  return c.filter(Boolean).join(" ");
-}
+import { cx } from "@/lib/cx";
+export { cx };
 
 export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cx("animate-spin", className || "size-5")} aria-hidden />;

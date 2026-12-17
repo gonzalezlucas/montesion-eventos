@@ -4,7 +4,8 @@ import { prisma } from "@/lib/db";
 import { requirePageUser, MANAGERS } from "@/lib/auth";
 import { fmtDate, fmt, startOfTodayUtc } from "@/lib/tz";
 import { EVENT_TYPES, EVENT_STATUS, LIST_STATUS } from "@/lib/labels";
-import { StatusBadge, Empty, cx } from "@/components/ui";
+import { StatusBadge, Empty } from "@/components/ui";
+import { cx } from "@/lib/cx";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const metadata = { title: "Eventos" };

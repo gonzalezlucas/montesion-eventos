@@ -3,7 +3,8 @@ import { ClipboardCheck, ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePageUser } from "@/lib/auth";
 import { fmt, fmtDate, startOfTodayUtc } from "@/lib/tz";
-import { Empty, cx } from "@/components/ui";
+import { Empty } from "@/components/ui";
+import { cx } from "@/lib/cx";
 
 export const metadata = { title: "Control de asistencia" };
 
