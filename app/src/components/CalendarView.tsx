@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import FullCalendar from "@fullcalendar/react";
@@ -31,8 +31,16 @@ const COLORS: Record<string, { bg: string; fg: string }> = {
 };
 
 export function CalendarView() {
-  const router = useRouter();
   const [tip, setTip] = useState<Tip | null>(null);
+  // Respaldo: si el mouse ya no está sobre un evento (o se desplaza la página), se cierra la ventanita.
+  useEffect(() => {
+    if (!tip) return;
+    const move = (ev: MouseEvent) => { if (!(ev.target as Element | null)?.closest?.(".fc-event")) setTip(null); };
+    const close = () => setTip(null);
+    document.addEventListener("mousemove", move);
+    window.addEventListener("scroll", close, true);
+    return () => { document.removeEventListener("mousemove", move); window.removeEventListener("scroll", close, true); };
+  }, [tip]);
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -45,6 +53,17 @@ export function CalendarView() {
         <span className="flex items-center gap-1.5"><span className="size-3 rounded-full" style={{ background: COLORS.DONE.fg }} /> Realizado</span>
         <span className="flex items-center gap-1.5"><span className="size-3 rounded-full" style={{ background: COLORS.CANCELLED.fg }} /> Cancelado</span>
       </div>
+      <Calendar onTip={setTip} />
+      {tip && <EventTip {...tip} />}
+    </div>
+  );
+}
+
+/** Calendario aislado: abrir o cerrar la ventanita no lo vuelve a dibujar (si no, se pierde el evento de salida del mouse). */
+const Calendar = memo(function Calendar({ onTip }: { onTip: (t: Tip | null) => void }) {
+  const router = useRouter();
+  const setTip = onTip;
+  return (
       <div className="card p-3 sm:p-5">
         <FullCalendar
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
@@ -92,10 +111,8 @@ export function CalendarView() {
           dateClick={(info: DateClickArg) => router.push(`/eventos/nuevo?fecha=${info.dateStr.slice(0, 10)}`)}
         />
       </div>
-      {tip && <EventTip {...tip} />}
-    </div>
   );
-}
+});
 
 const time = (d: string) => formatInTimeZone(new Date(d), TZ, "HH:mm");
 
