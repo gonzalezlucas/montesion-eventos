@@ -63,7 +63,7 @@ export const GET = route(async (req) => {
     take: 500,
     select: {
       id: true, title: true, type: true, startsAt: true, endsAt: true, status: true, listStatus: true,
-      estimatedGuests: true, _count: { select: { guests: true } },
+      estimatedGuests: true, contactName: true, hasSpecialDiets: true, _count: { select: { guests: true } },
     },
   });
   return ok(events);

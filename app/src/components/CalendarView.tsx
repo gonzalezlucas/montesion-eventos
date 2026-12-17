@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import FullCalendar from "@fullcalendar/react";
@@ -8,7 +9,8 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import esLocale from "@fullcalendar/core/locales/es";
-import type { EventInput, EventClickArg } from "@fullcalendar/core";
+import type { EventInput, EventClickArg, EventHoveringArg } from "@fullcalendar/core";
+import { EVENT_TYPES, EVENT_STATUS, LIST_STATUS, type EventTypeKey } from "@/lib/labels";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import { Plus } from "lucide-react";
 import { formatInTimeZone } from "date-fns-tz";
@@ -18,7 +20,8 @@ const TZ = "America/Argentina/Buenos_Aires";
 /** FullCalendar no convierte zonas horarias con nombre sin un plugin: se le pasa la hora local de Buenos Aires como si fuera UTC. */
 const wall = (d: string) => formatInTimeZone(new Date(d), TZ, "yyyy-MM-dd'T'HH:mm:ss");
 
-type E = { id: string; title: string; startsAt: string; endsAt: string | null; status: string; listStatus: string; estimatedGuests: number | null; _count: { guests: number } };
+type E = { id: string; title: string; type: string; startsAt: string; endsAt: string | null; status: string; listStatus: string; estimatedGuests: number | null; contactName: string; _count: { guests: number } };
+type Tip = { e: E; x: number; y: number; below: boolean };
 
 const COLORS: Record<string, { bg: string; fg: string }> = {
   confirmed: { bg: "#e5f1e9", fg: "#2f6145" },
@@ -29,6 +32,7 @@ const COLORS: Record<string, { bg: string; fg: string }> = {
 
 export function CalendarView() {
   const router = useRouter();
+  const [tip, setTip] = useState<Tip | null>(null);
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -64,6 +68,7 @@ export function CalendarView() {
               return {
                 id: e.id,
                 title: `${e.title} · ${e._count.guests || e.estimatedGuests || 0} inv.`,
+                extendedProps: { data: e },
                 start: wall(e.startsAt),
                 end: e.endsAt ? wall(e.endsAt) : undefined,
                 backgroundColor: c.bg,
@@ -73,12 +78,39 @@ export function CalendarView() {
               };
             });
           }}
+          eventMouseEnter={(info: EventHoveringArg) => {
+            const r = info.el.getBoundingClientRect();
+            const below = r.top < 220;
+            setTip({ e: info.event.extendedProps.data as E, x: Math.min(Math.max(r.left + r.width / 2, 150), window.innerWidth - 150), y: below ? r.bottom + 8 : r.top - 8, below });
+          }}
+          eventMouseLeave={() => setTip(null)}
           eventClick={(info: EventClickArg) => {
             info.jsEvent.preventDefault();
+            setTip(null);
             router.push(`/eventos/${info.event.id}`);
           }}
           dateClick={(info: DateClickArg) => router.push(`/eventos/nuevo?fecha=${info.dateStr.slice(0, 10)}`)}
         />
+      </div>
+      {tip && <EventTip {...tip} />}
+    </div>
+  );
+}
+
+const time = (d: string) => formatInTimeZone(new Date(d), TZ, "HH:mm");
+
+function EventTip({ e, x, y, below }: Tip) {
+  const loaded = e._count.guests;
+  return (
+    <div role="tooltip" className="pointer-events-none fixed z-50 w-[280px] rounded-xl border border-line bg-surface p-3.5 text-sm shadow-xl"
+      style={{ left: x, top: y, transform: `translate(-50%, ${below ? "0" : "-100%"})` }}>
+      <div className="text-xs tracking-wider text-gold uppercase">{EVENT_TYPES[e.type as EventTypeKey] ?? ""}</div>
+      <div className="font-serif text-lg leading-tight font-semibold text-ink">{e.title}</div>
+      <div className="mt-1.5 grid gap-0.5 text-ink/80">
+        <span>{formatInTimeZone(new Date(e.startsAt), TZ, "dd/MM/yyyy")} · {time(e.startsAt)}{e.endsAt ? ` a ${time(e.endsAt)}` : ""} h</span>
+        <span>Invitados aprox.: <strong>{e.estimatedGuests ?? "—"}</strong>{loaded ? ` · ${loaded} cargados` : ""}</span>
+        <span>Contacto: {e.contactName}</span>
+        <span className="text-muted">{EVENT_STATUS[e.status as keyof typeof EVENT_STATUS]} · Listado {LIST_STATUS[e.listStatus as keyof typeof LIST_STATUS]?.toLowerCase()}</span>
       </div>
     </div>
   );

@@ -146,10 +146,12 @@ textarea.input {
   --fc-list-event-hover-bg-color: var(--color-cream);
   font-size: 14px;
 }
+.fc .fc-toolbar-title::first-letter {
+  text-transform: uppercase;
+}
 .fc .fc-toolbar-title {
   font-family: var(--font-serif);
   font-size: 1.6rem;
-  text-transform: capitalize;
 }
 .fc .fc-button {
   border-radius: 10px;
