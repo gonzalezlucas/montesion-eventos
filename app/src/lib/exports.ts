@@ -4,7 +4,7 @@ import PDFDocument from "pdfkit";
 import { prisma } from "./db";
 import { logoBuffer } from "./logo";
 import { fmtDate, fmtLong, fmtTime, fmtDateTime } from "./tz";
-import { EVENT_TYPES, EVENT_STATUS, SOURCES } from "./labels";
+import { EVENT_TYPES, EVENT_STATUS, SOURCES, DIETS, DIET_KEYS, dietText } from "./labels";
 
 export const EXPORT_KINDS = {
   all: "Listado completo de invitados",
@@ -13,6 +13,7 @@ export const EXPORT_KINDS = {
   present: "Invitados presentes",
   absent: "Invitados ausentes",
   vendors: "Proveedores externos",
+  diets: "Alimentación especial",
   report: "Informe final del evento",
 } as const;
 export type ExportKind = keyof typeof EXPORT_KINDS;
@@ -122,6 +123,27 @@ export async function buildSections(eventId: string, kind: ExportKind) {
     case "vendors":
       sections.push(vendorSection());
       break;
+    case "diets": {
+      const dg = guests.filter((g) => g.dietTypes.length);
+      summary.push(["Respuesta del cliente", event.hasSpecialDiets == null ? "Sin responder" : event.hasSpecialDiets ? "Sí" : "No"]);
+      summary.push(["Invitados con alimentación especial", dg.length]);
+      for (const k of DIET_KEYS) {
+        const n = dg.filter((g) => g.dietTypes.includes(k)).length;
+        if (n) summary.push([DIETS[k], n]);
+      }
+      const cols = [{ header: "Apellido", width: 22 }, { header: "Nombre", width: 22 }, { header: "Alimentación", width: 26 }, { header: "Aclaración", width: 32 }];
+      const row = (g: (typeof guests)[number]) => [g.lastName, g.firstName, dietText(g.dietTypes), g.dietNotes || ""];
+      if (T) {
+        const order = new Map(tables.map((t, i) => [t.id, i]));
+        const groups = new Map<string, typeof dg>();
+        for (const g of [...dg].sort((a, b) => (order.get(a.tableId ?? "") ?? 1e9) - (order.get(b.tableId ?? "") ?? 1e9))) {
+          const k = tableName(g);
+          groups.set(k, [...(groups.get(k) ?? []), g]);
+        }
+        for (const [name, gs] of groups) sections.push({ title: `${name} · ${gs.length}`, columns: cols, rows: gs.map(row) });
+      } else sections.push({ columns: cols, rows: dg.map(row) });
+      break;
+    }
     case "report": {
       const pct = guests.length ? Math.round((present.length / guests.length) * 100) : 0;
       summary.push(

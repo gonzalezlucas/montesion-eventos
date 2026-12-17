@@ -1,5 +1,6 @@
 "use client";
 
+import { DietBadge } from "@/components/DietFields";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search, Pencil, Trash2, ListPlus, Users, CheckCircle2, Copy as Dup } from "lucide-react";
 import { api, fTime, norm } from "@/lib/client";
@@ -114,7 +115,7 @@ export function GuestsTab({ event, onChange }: { event: EventVM; onChange: () =>
                   return (
                     <tr key={g.id} className={cx("hover:bg-cream", dup && "bg-warn-soft/40")}>
                       <td><input type="checkbox" className="size-4 accent-[#a8834d]" checked={selected.has(g.id)} onChange={(e) => { const s = new Set(selected); if (e.target.checked) s.add(g.id); else s.delete(g.id); setSelected(s); }} aria-label={`Seleccionar ${g.lastName}`} /></td>
-                      <td className="font-medium">{g.lastName}{dup && <span title="Posible duplicado" className="ml-1.5 inline-flex align-middle text-warn"><Dup className="size-3.5" /></span>}</td>
+                      <td className="font-medium">{g.lastName}<DietBadge className="ml-1.5" types={g.dietTypes} notes={g.dietNotes} />{dup && <span title="Posible duplicado" className="ml-1.5 inline-flex align-middle text-warn"><Dup className="size-3.5" /></span>}</td>
                       <td>{g.firstName}</td>
                       {T && <td>{g.tableNumber != null ? g.tableName || `Mesa ${g.tableNumber}` : <span className="text-warn">Sin mesa</span>}</td>}
                       <td className="hidden text-sm text-muted md:table-cell">{SOURCES[g.source as keyof typeof SOURCES]}</td>

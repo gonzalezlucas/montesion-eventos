@@ -69,3 +69,17 @@ export function buildTitle(input: {
       return "Evento";
   }
 }
+
+export const DIETS = {
+  CELIAC: "Celíaco",
+  VEGETARIAN: "Vegetariano",
+  VEGAN: "Vegano",
+  LACTOSE: "Sin lactosa",
+  DIABETIC: "Diabético",
+  ALLERGY: "Alergia",
+  OTHER: "Otro",
+} as const;
+export type DietKey = keyof typeof DIETS;
+export const DIET_KEYS = Object.keys(DIETS) as DietKey[];
+export const dietText = (types: string[], notes?: string | null) =>
+  [types.map((t) => DIETS[t as DietKey] ?? t).join(", "), notes].filter(Boolean).join(" · ");

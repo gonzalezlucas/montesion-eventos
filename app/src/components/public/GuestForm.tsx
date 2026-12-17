@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, Check, X, ListPlus, Lock, CheckCircle2, Briefcase, Users, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, X, ListPlus, Lock, CheckCircle2, Briefcase, Users, Search, Salad, AlertCircle } from "lucide-react";
+import { DietFields, DietBadge, type DietValue } from "@/components/DietFields";
+import { dietText } from "@/lib/labels";
 import { api, norm } from "@/lib/client";
 import { LIST_STATUS } from "@/lib/labels";
 import { Field, Modal, Spinner, useToast, cx } from "@/components/ui";
@@ -9,10 +11,10 @@ import { BulkAdd } from "@/components/events/BulkAdd";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { VendorFields, emptyVendor, type VendorValues } from "@/components/events/VendorForm";
 
-type G = { id: string; firstName: string; lastName: string; tableNumber: number | null; tableName: string | null };
+type G = { id: string; firstName: string; lastName: string; tableNumber: number | null; tableName: string | null; dietTypes: string[]; dietNotes: string | null };
 type V = { id: string; firstName: string; lastName: string; role: string; phone: string | null; notes: string | null };
 type Snap = {
-  event: { title: string; date: string; hasTables: boolean; listStatus: keyof typeof LIST_STATUS; tableCount: number | null };
+  event: { title: string; date: string; hasTables: boolean; listStatus: keyof typeof LIST_STATUS; tableCount: number | null; hasSpecialDiets: boolean | null };
   tables: { number: number; name: string | null }[];
   guests: G[];
   vendors: V[];
@@ -30,6 +32,9 @@ export function GuestForm({ token }: { token: string }) {
   const [vendor, setVendor] = useState<{ id?: string; v: VendorValues } | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [q, setQ] = useState("");
+  const [diet, setDiet] = useState<{ id: string | null; v: DietValue } | null>(null);
+  const [dq, setDq] = useState("");
+  const dietRef = useRef<HTMLElement>(null);
   const lastRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const base = `/api/public/${encodeURIComponent(token)}`;
@@ -55,6 +60,8 @@ export function GuestForm({ token }: { token: string }) {
   const T = s.event.hasTables;
   const closed = s.event.listStatus === "CLOSED";
   const tableLabel = (x: G) => (x.tableNumber == null ? "Sin mesa" : x.tableName || `Mesa ${x.tableNumber}`);
+  const dietGuests = s.guests.filter((x) => x.dietTypes.length).sort((a, b) => a.lastName.localeCompare(b.lastName, "es"));
+  const dietPick = s.guests.filter((x) => !x.dietTypes.length && (!dq || norm(`${x.lastName} ${x.firstName} ${x.firstName}`).includes(norm(dq)))).sort((a, b) => a.lastName.localeCompare(b.lastName, "es")).slice(0, 50);
   const shown = s.guests.filter((x) => !q || norm(`${x.lastName} ${x.firstName}`).includes(norm(q)));
 
   if (done)
@@ -151,7 +158,7 @@ export function GuestForm({ token }: { token: string }) {
                 ) : (
                   <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[16px]"><strong className="font-semibold">{x.lastName}</strong>, {x.firstName}</div>
+                      <div className="truncate text-[16px]"><strong className="font-semibold">{x.lastName}</strong>, {x.firstName} <DietBadge types={x.dietTypes} notes={x.dietNotes} /></div>
                       {T && <div className={cx("text-sm", x.tableNumber == null ? "text-warn" : "text-muted")}>{tableLabel(x)}</div>}
                     </div>
                     {!closed && (
@@ -193,9 +200,68 @@ export function GuestForm({ token }: { token: string }) {
         {!closed && <div className="p-5 pt-3"><button className="btn-outline w-full" onClick={() => setVendor({ v: { ...emptyVendor } })}><Plus className="size-4" /> Agregar proveedor</button></div>}
       </section>
 
+      <section ref={dietRef} className={cx("card", !closed && s.guests.length > 0 && s.event.hasSpecialDiets == null && "ring-2 ring-gold-light")}>
+        <div className="flex items-center gap-2 border-b border-line px-5 py-3">
+          <h2 className="mr-auto flex items-center gap-2 text-2xl font-semibold"><Salad className="size-5 text-gold" /> Alimentación especial</h2>
+          {dietGuests.length > 0 && <span className="badge bg-gold-soft text-gold">{dietGuests.length}</span>}
+        </div>
+        <div className="grid gap-3 p-5">
+          <p className="text-[16px] font-medium">¿Hay algún invitado con alimentación especial? <span className="text-bad">*</span></p>
+          <p className="-mt-2 text-sm text-muted">Por ejemplo: celíacos, vegetarianos, veganos, sin lactosa, diabéticos o con alergias.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {([[true, "Sí"], [false, "No"]] as const).map(([val, l]) => (
+              <button key={l} type="button" disabled={closed} aria-pressed={s.event.hasSpecialDiets === val}
+                className={cx("btn min-h-12 border text-[16px]", s.event.hasSpecialDiets === val ? "border-gold bg-gold-soft text-ink" : "border-line bg-surface text-ink/75 hover:border-gold-light")}
+                onClick={async () => {
+                  if (s.event.hasSpecialDiets === val) return;
+                  if (!val && dietGuests.length && !window.confirm(`Se quitará la alimentación especial de ${dietGuests.length} invitado${dietGuests.length === 1 ? "" : "s"}. ¿Continuar?`)) return;
+                  await call(`${base}/diets`, "POST", { answer: val });
+                }}>
+                {l}
+              </button>
+            ))}
+          </div>
+          {s.event.hasSpecialDiets && (
+            <>
+              {dietGuests.length === 0 ? (
+                <p className="flex items-center gap-2 rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn"><AlertCircle className="size-4 shrink-0" /> Indicá qué invitados tienen alimentación especial.</p>
+              ) : (
+                <ul className="divide-y divide-line/60 rounded-xl border border-line">
+                  {dietGuests.map((x) => (
+                    <li key={x.id} className="flex items-center gap-2 px-4 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate"><strong className="font-semibold">{x.lastName}</strong>, {x.firstName}</div>
+                        <div className="text-sm text-ok">{dietText(x.dietTypes, x.dietNotes)}</div>
+                      </div>
+                      {!closed && (
+                        <>
+                          <button className="btn-ghost btn-sm" aria-label="Editar" onClick={() => setDiet({ id: x.id, v: { dietTypes: x.dietTypes, dietNotes: x.dietNotes ?? "" } })}><Pencil className="size-4" /></button>
+                          <button className="btn-ghost btn-sm text-bad" aria-label="Quitar" onClick={() => call(`${base}/guests/${x.id}`, "PATCH", { dietTypes: [], dietNotes: null })}><X className="size-4" /></button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!closed && (
+                <button className="btn-outline" disabled={!s.guests.length} onClick={() => { setDq(""); setDiet({ id: null, v: { dietTypes: [], dietNotes: "" } }); }}>
+                  <Plus className="size-4" /> {s.guests.length ? "Agregar invitado con alimentación especial" : "Primero cargá los invitados"}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+
       {!closed && (
         <div className="card p-5">
-          <button className="btn-gold min-h-14 w-full text-lg" disabled={!s.guests.length} onClick={() => setConfirmEnd(true)}>
+          <button className="btn-gold min-h-14 w-full text-lg" disabled={!s.guests.length} onClick={() => {
+            const problem = s.event.hasSpecialDiets == null
+              ? "Antes de finalizar, respondé si hay invitados con alimentación especial."
+              : s.event.hasSpecialDiets && !dietGuests.length ? "Indicaste que hay invitados con alimentación especial: marcá al menos uno." : "";
+            if (problem) { toast("error", problem); dietRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+            setConfirmEnd(true);
+          }}>
             {s.event.listStatus === "RECEIVED" ? "Enviar listado actualizado" : "Finalizar listado"}
           </button>
           <p className="mt-2 text-center text-xs text-muted">Recordá verificar los nombres, apellidos{T ? " y las mesas asignadas" : ""} antes de finalizar.</p>
@@ -218,8 +284,48 @@ export function GuestForm({ token }: { token: string }) {
           </form>
         )}
       </Modal>
+      <Modal open={!!diet} onClose={() => setDiet(null)} title="Alimentación especial">
+        {diet && (
+          <form className="grid gap-4" onSubmit={async (e) => {
+            e.preventDefault();
+            if (!diet.id) return toast("error", "Elegí un invitado del listado.");
+            if (!diet.v.dietTypes.length) return toast("error", "Marcá al menos un tipo de alimentación.");
+            if (await call(`${base}/guests/${diet.id}`, "PATCH", diet.v)) setDiet(null);
+          }}>
+            {(() => {
+              const sel = s.guests.find((x) => x.id === diet.id);
+              if (sel) return (
+                <div className="flex items-center gap-2 rounded-xl bg-cream px-4 py-3">
+                  <span className="flex-1"><strong className="font-semibold">{sel.lastName}</strong>, {sel.firstName}</span>
+                  {!sel.dietTypes.length && <button type="button" className="btn-ghost btn-sm" onClick={() => setDiet({ ...diet, id: null })}>Cambiar</button>}
+                </div>
+              );
+              return (
+                <div className="grid gap-2">
+                  <span className="label">Invitado</span>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                    <input className="input pl-9" autoFocus placeholder="Buscar por nombre o apellido" value={dq} onChange={(e) => setDq(e.target.value)} />
+                  </div>
+                  <ul className="max-h-60 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line">
+                    {dietPick.length === 0 && <li className="px-4 py-3 text-sm text-muted">No hay invitados que coincidan.</li>}
+                    {dietPick.map((x) => (
+                      <li key={x.id}><button type="button" className="w-full px-4 py-2.5 text-left hover:bg-sand" onClick={() => setDiet({ ...diet, id: x.id })}>
+                        <strong className="font-semibold">{x.lastName}</strong>, {x.firstName}
+                      </button></li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
+            <DietFields value={diet.v} onChange={(v) => setDiet({ ...diet, v })} />
+            <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setDiet(null)}>Cancelar</button><button className="btn-primary">Guardar</button></div>
+          </form>
+        )}
+      </Modal>
       <Modal open={confirmEnd} onClose={() => setConfirmEnd(false)} title="Finalizar listado">
         <p className="text-lg">Vas a enviar a Montesion Eventos un listado con <strong>{s.guests.length} invitados</strong> y <strong>{s.vendors.length} proveedores</strong>.</p>
+        {dietGuests.length > 0 && <p className="mt-2 text-sm text-muted">{dietGuests.length} con alimentación especial.</p>}
         {T && s.guests.some((x) => x.tableNumber == null) && <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">{s.guests.filter((x) => x.tableNumber == null).length} invitados no tienen mesa asignada.</p>}
         <div className="mt-5 flex justify-end gap-2">
           <button className="btn-ghost" onClick={() => setConfirmEnd(false)}>Revisar</button>

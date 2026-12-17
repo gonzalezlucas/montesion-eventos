@@ -57,11 +57,12 @@ async function snapshot(eventId: string) {
       hasTables: event.hasTables,
       listStatus: event.listStatus,
       tableCount: event.tableCount,
+      hasSpecialDiets: event.hasSpecialDiets,
     },
     tables,
     guests: guests.map((g) => {
       const d = guestDTO(g);
-      return { id: d.id, firstName: d.firstName, lastName: d.lastName, tableNumber: d.tableNumber, tableName: d.tableName };
+      return { id: d.id, firstName: d.firstName, lastName: d.lastName, tableNumber: d.tableNumber, tableName: d.tableName, dietTypes: d.dietTypes, dietNotes: d.dietNotes };
     }),
     vendors: vendors.map((v) => ({ id: v.id, firstName: v.firstName, lastName: v.lastName, role: v.role, phone: v.phone, notes: v.notes })),
   };
@@ -102,6 +103,15 @@ export const POST = handle(async (req: Request, { params }: Ctx) => {
     await touched(e.id, e.listStatus, e.title, `agregó al proveedor ${v.lastName}, ${v.firstName} (${v.role})`);
     return ok(await snapshot(e.id));
   }
+  if (section === "diets" && !sub) {
+    const { answer } = z.object({ answer: z.boolean() }).parse(await readJson(req));
+    if (e.hasSpecialDiets !== answer) {
+      await prisma.event.update({ where: { id: e.id }, data: { hasSpecialDiets: answer } });
+      if (!answer) await prisma.guest.updateMany({ where: { eventId: e.id }, data: { dietTypes: [], dietNotes: null } });
+      await touched(e.id, e.listStatus, e.title, `indicó que ${answer ? "hay" : "no hay"} invitados con alimentación especial`);
+    }
+    return ok(await snapshot(e.id));
+  }
   if (section === "submit") {
     const [guestCount, vendorCount, previous] = await Promise.all([
       prisma.guest.count({ where: { eventId: e.id } }),
@@ -109,13 +119,16 @@ export const POST = handle(async (req: Request, { params }: Ctx) => {
       prisma.submission.count({ where: { eventId: e.id } }),
     ]);
     if (guestCount === 0) return fail(400, "Agregá al menos un invitado antes de finalizar.");
+    if (e.hasSpecialDiets == null) return fail(400, "Respondé si hay invitados con alimentación especial antes de finalizar.");
+    const dietCount = await prisma.guest.count({ where: { eventId: e.id, NOT: { dietTypes: { isEmpty: true } } } });
+    if (e.hasSpecialDiets && dietCount === 0) return fail(400, "Indicaste que hay invitados con alimentación especial: marcá al menos uno antes de finalizar.");
     await prisma.submission.create({ data: { eventId: e.id, linkId: link.id, guestCount, vendorCount, isModification: previous > 0 } });
     await prisma.event.update({ where: { id: e.id }, data: { listStatus: "RECEIVED" } });
     await audit({ actor: ACTOR, eventId: e.id, action: `${previous ? "Volvió a enviar" : "Finalizó y envió"} el listado (${guestCount} invitados, ${vendorCount} proveedores)`, entity: "form" });
     await notifyManagers({
       type: previous ? "LIST_MODIFIED" : "LIST_RECEIVED",
       title: previous ? `Listado actualizado: ${e.title}` : `Listado recibido: ${e.title}`,
-      body: `${guestCount} invitados y ${vendorCount} proveedores.`,
+      body: `${guestCount} invitados y ${vendorCount} proveedores.${dietCount ? ` ${dietCount} con alimentación especial.` : ""}`,
       eventId: e.id,
       link: `/eventos/${e.id}?tab=invitados`,
     });
@@ -133,8 +146,12 @@ export const PATCH = handle(async (req: Request, { params }: Ctx) => {
   const [section, id] = rest;
   if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return fail(404, "No encontrado.");
   if (section === "guests") {
-    const { after } = await updateGuest(e.id, e.hasTables, id, guestInput.partial().parse(await readJson(req)));
-    await touched(e.id, e.listStatus, e.title, `editó a ${after.lastName}, ${after.firstName}`);
+    const input = guestInput.partial().parse(await readJson(req));
+    const { after } = await updateGuest(e.id, e.hasTables, id, input);
+    const what = input.dietTypes !== undefined && input.firstName === undefined
+      ? `actualizó la alimentación especial de ${after.lastName}, ${after.firstName}`
+      : `editó a ${after.lastName}, ${after.firstName}`;
+    await touched(e.id, e.listStatus, e.title, what);
     return ok(await snapshot(e.id));
   }
   if (section === "vendors") {

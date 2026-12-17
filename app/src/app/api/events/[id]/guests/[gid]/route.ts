@@ -11,9 +11,12 @@ export const PATCH = route<{ id: string; gid: string }>(async (req, { params }) 
   const e = await getEventOr404(id);
   const input = guestInput.partial().parse(await readJson(req));
   const { before, after } = await updateGuest(id, e.hasTables, gid, input);
+  if (input.dietTypes?.length && e.hasSpecialDiets !== true) await prisma.event.update({ where: { id }, data: { hasSpecialDiets: true } });
   await audit({
     user: me, eventId: id, entity: "guest", entityId: gid,
-    action: `Editó invitado: ${after.lastName}, ${after.firstName}`,
+    action: input.dietTypes !== undefined && input.firstName === undefined
+      ? `Actualizó alimentación especial: ${after.lastName}, ${after.firstName}`
+      : `Editó invitado: ${after.lastName}, ${after.firstName}`,
     details: { antes: `${before.lastName}, ${before.firstName}`, mesa: after.table?.number ?? null },
   });
   return ok(guestDTO(after));

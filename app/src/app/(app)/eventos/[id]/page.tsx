@@ -25,7 +25,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       tab={tab || "info"}
       counts={counts}
       event={{
-        id: e.id, type: e.type, title: e.title, status: e.status, listStatus: e.listStatus,
+        id: e.id, type: e.type, title: e.title, status: e.status, listStatus: e.listStatus, hasSpecialDiets: e.hasSpecialDiets,
         dateLong: fmtLong(e.startsAt), startTime: fmt(e.startsAt, "HH:mm"), endTime: e.endsAt ? fmt(e.endsAt, "HH:mm") : null,
         contactName: e.contactName, contactPhone: e.contactPhone, estimatedGuests: e.estimatedGuests,
         internalNotes: e.internalNotes, companyName: e.companyName, corporateName: e.corporateName,

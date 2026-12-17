@@ -4,11 +4,12 @@ import { route, ok, readJson, fail } from "@/lib/api";
 import { requireApiUser, ALL_ROLES } from "@/lib/auth";
 import { getEventOr404 } from "@/lib/events";
 import { audit } from "@/lib/audit";
+import { dietText } from "@/lib/labels";
 
 type Row = {
   id: string; kind: "guest" | "vendor"; firstName: string; lastName: string; key: string;
   table: string | null; tableNumber: number | null; role: string | null;
-  checkedInAt: Date | null; checkedInBy: string | null;
+  checkedInAt: Date | null; checkedInBy: string | null; diet: string | null;
 };
 
 async function rows(eventId: string, since?: Date) {
@@ -25,10 +26,11 @@ async function rows(eventId: string, since?: Date) {
       id: g.id, kind: "guest" as const, firstName: g.firstName, lastName: g.lastName, key: g.searchKey,
       table: g.table ? g.table.name || `Mesa ${g.table.number}` : null, tableNumber: g.table?.number ?? null, role: null,
       checkedInAt: g.checkedInAt, checkedInBy: g.checkedInBy?.name ?? null,
+      diet: g.dietTypes.length ? dietText(g.dietTypes, g.dietNotes) : null,
     })),
     ...vendors.map((v) => ({
       id: v.id, kind: "vendor" as const, firstName: v.firstName, lastName: v.lastName, key: v.searchKey,
-      table: null, tableNumber: null, role: v.role, checkedInAt: v.checkedInAt, checkedInBy: v.checkedInBy?.name ?? null,
+      table: null, tableNumber: null, role: v.role, checkedInAt: v.checkedInAt, checkedInBy: v.checkedInBy?.name ?? null, diet: null,
     })),
   ];
   return out;

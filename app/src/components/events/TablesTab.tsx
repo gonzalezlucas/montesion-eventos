@@ -1,12 +1,13 @@
 "use client";
 
+import { DietBadge } from "@/components/DietFields";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Printer, FileSpreadsheet, CheckCircle2, AlertTriangle, Trash2, UserX } from "lucide-react";
 import { api } from "@/lib/client";
 import { Field, Modal, Spinner, useToast, confirmDialog, cx } from "@/components/ui";
 import type { EventVM } from "./types";
 
-type P = { id: string; firstName: string; lastName: string; checkedInAt: string | null };
+type P = { id: string; firstName: string; lastName: string; checkedInAt: string | null; dietTypes: string[]; dietNotes: string | null };
 type Tbl = { id: string; number: number; name: string | null; capacity: number | null; effectiveCapacity: number | null; guests: P[] };
 type Data = { defaultCapacity: number | null; tables: Tbl[]; unassigned: P[] };
 
@@ -83,7 +84,7 @@ export function TablesTab({ event, onChange }: { event: EventVM; onChange: () =>
           <ul className="divide-y divide-line/60">
             {d.unassigned.map((g) => (
               <li key={g.id} className="flex items-center gap-3 px-5 py-2">
-                <span className="flex-1">{g.lastName}, {g.firstName}</span>
+                <span className="flex-1">{g.lastName}, {g.firstName} <DietBadge types={g.dietTypes} notes={g.dietNotes} /></span>
                 <TableSelect tables={d.tables} value={null} onChange={(n) => move(g.id, n)} />
               </li>
             ))}
@@ -146,7 +147,7 @@ function TableDetail({ event, table, tables, onMove, onSaved, onDeleted }: { eve
           <ul className="divide-y divide-line/60 rounded-xl border border-line">
             {table.guests.map((g) => (
               <li key={g.id} className="flex items-center gap-3 px-3 py-2">
-                <span className="flex-1">{g.lastName}, {g.firstName}</span>
+                <span className="flex-1">{g.lastName}, {g.firstName} <DietBadge types={g.dietTypes} notes={g.dietNotes} /></span>
                 {g.checkedInAt ? <span className="badge bg-ok-soft text-ok">Ingresó</span> : <span className="badge bg-sand text-muted">Pendiente</span>}
                 <TableSelect tables={tables} value={table.number} onChange={(n) => onMove(g.id, n)} />
               </li>

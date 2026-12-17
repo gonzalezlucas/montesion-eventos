@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Info, Users, LayoutGrid, Briefcase, ClipboardCheck, FileUp, Share2, History, FileDown, Pencil, ArrowLeft,
+  Info, Users, LayoutGrid, Salad, Briefcase, ClipboardCheck, FileUp, Share2, History, FileDown, Pencil, ArrowLeft,
 } from "lucide-react";
 import { EVENT_STATUS, LIST_STATUS } from "@/lib/labels";
 import { StatusBadge, cx } from "@/components/ui";
@@ -16,6 +16,7 @@ import { ShareTab } from "./ShareTab";
 import { ImportTab } from "./ImportTab";
 import { HistoryTab } from "./HistoryTab";
 import { ReportsTab } from "./ReportsTab";
+import { DietsTab } from "./DietsTab";
 
 export function EventView({ event, counts, tab }: { event: EventVM; counts: Counts; tab: string }) {
   const router = useRouter();
@@ -23,6 +24,7 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
     ["info", "Información general", Info],
     ["invitados", "Listado de invitados", Users],
     ...(event.hasTables ? [["mesas", "Mesas", LayoutGrid] as const] : []),
+    ["alimentacion", "Alimentación especial", Salad],
     ["proveedores", "Extras y proveedores", Briefcase],
     ["asistencia", "Control de asistencia", ClipboardCheck],
     ["importar", "Importar invitados", FileUp],
@@ -45,7 +47,7 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
               <p className="text-xs tracking-[0.3em] text-gold uppercase">Montesion Eventos</p>
               <h1 className="mt-1 text-3xl leading-tight font-semibold sm:text-4xl">{event.title}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-muted">
-                <span className="capitalize">{event.dateLong}</span>
+                <span className="inline-block first-letter:uppercase">{event.dateLong}</span>
                 <span>· {event.startTime} h</span>
                 <StatusBadge value={event.status} label={EVENT_STATUS[event.status]} />
                 <StatusBadge value={event.listStatus} label={`Listado ${LIST_STATUS[event.listStatus].toLowerCase()}`} />
@@ -81,6 +83,7 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
         {tab === "info" && <InfoTab event={event} counts={counts} onChange={refresh} />}
         {tab === "invitados" && <GuestsTab event={event} onChange={refresh} />}
         {tab === "mesas" && event.hasTables && <TablesTab event={event} onChange={refresh} />}
+        {tab === "alimentacion" && <DietsTab event={event} onChange={refresh} />}
         {tab === "proveedores" && <VendorsTab event={event} onChange={refresh} />}
         {tab === "asistencia" && (
           <div className="card grid gap-4 p-6 sm:grid-cols-[1fr_auto] sm:items-center">

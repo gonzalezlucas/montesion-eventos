@@ -10,6 +10,7 @@ export const REPORTS = [
   ["present", "Invitados presentes"],
   ["absent", "Invitados ausentes"],
   ["vendors", "Proveedores externos"],
+  ["diets", "Alimentación especial (por mesa, para cocina)"],
   ["report", "Informe final del evento"],
 ] as const;
 

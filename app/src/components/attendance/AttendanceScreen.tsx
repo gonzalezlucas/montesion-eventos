@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Search, X, Maximize, Minimize, UserPlus, Check, Undo2, WifiOff, Users, Briefcase, RefreshCw } from "lucide-react";
+import { ArrowLeft, Search, X, Maximize, Minimize, UserPlus, Check, Undo2, WifiOff, Users, Briefcase, RefreshCw, Salad } from "lucide-react";
 import { api, fTime, norm } from "@/lib/client";
 import { Field, Modal, Spinner, useToast, cx } from "@/components/ui";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -10,7 +10,7 @@ import { VendorFields, emptyVendor } from "@/components/events/VendorForm";
 
 type Row = {
   id: string; kind: "guest" | "vendor"; firstName: string; lastName: string; key: string;
-  table: string | null; tableNumber: number | null; role: string | null; checkedInAt: string | null; checkedInBy: string | null;
+  table: string | null; tableNumber: number | null; role: string | null; checkedInAt: string | null; checkedInBy: string | null; diet?: string | null;
 };
 type Sync = { serverTime: string; full: boolean; hasTables: boolean; counts: { guests: number; vendors: number }; rows: Row[] };
 
@@ -236,6 +236,7 @@ export function AttendanceScreen({ event, user }: { event: { id: string; title: 
                     </div>
                     <div className="mt-0.5 text-[15px] text-muted">
                       {r.kind === "guest" ? (T ? r.table || "Sin mesa" : "") : r.role}
+                      {r.diet && <span className="text-gold" title={`Alimentación especial: ${r.diet}`}>{T ? " · " : ""}<Salad className="mb-0.5 inline size-4" /> {r.diet}</span>}
                       {present && <span className="text-ok"> · Ingresó {fTime(r.checkedInAt)}{r.checkedInBy ? ` · ${r.checkedInBy}` : ""}</span>}
                     </div>
                   </div>

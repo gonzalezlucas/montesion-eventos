@@ -122,6 +122,7 @@ model Event {
   tableCapacity   Int?        @map("table_capacity")
   status          EventStatus @default(SCHEDULED)
   listStatus      ListStatus  @default(PENDING) @map("list_status")
+  hasSpecialDiets Boolean?    @map("has_special_diets")
   remindAfter     DateTime?   @map("remind_after")
   completedAt     DateTime?   @map("completed_at")
   createdById     String?     @map("created_by_id") @db.Uuid
@@ -180,6 +181,8 @@ model Guest {
   tableId         String?      @map("table_id") @db.Uuid
   table           EventTable?  @relation(fields: [tableId], references: [id], onDelete: SetNull)
   notes           String?
+  dietTypes       String[]     @default([]) @map("diet_types")
+  dietNotes       String?      @map("diet_notes")
   source          EntrySource  @default(MANUAL)
   importBatchId   String?      @map("import_batch_id") @db.Uuid
   importBatch     ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)

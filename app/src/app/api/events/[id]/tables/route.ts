@@ -15,14 +15,14 @@ export const GET = route<{ id: string }>(async (_req, { params }) => {
     include: {
       guests: {
         orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-        select: { id: true, firstName: true, lastName: true, checkedInAt: true },
+        select: { id: true, firstName: true, lastName: true, checkedInAt: true, dietTypes: true, dietNotes: true },
       },
     },
   });
   const unassigned = await prisma.guest.findMany({
     where: { eventId: id, tableId: null },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    select: { id: true, firstName: true, lastName: true, checkedInAt: true },
+    select: { id: true, firstName: true, lastName: true, checkedInAt: true, dietTypes: true, dietNotes: true },
   });
   return ok({
     defaultCapacity: e.tableCapacity,
