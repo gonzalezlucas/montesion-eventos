@@ -10,7 +10,8 @@ import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import esLocale from "@fullcalendar/core/locales/es";
 import type { EventInput, EventClickArg, EventHoveringArg } from "@fullcalendar/core";
-import { EVENT_TYPES, EVENT_STATUS, LIST_STATUS, type EventTypeKey } from "@/lib/labels";
+import { EVENT_TYPES, EVENT_STATUS, LIST_STATUS, DIETS, DIET_KEYS, type EventTypeKey } from "@/lib/labels";
+import { Salad } from "lucide-react";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import { Plus } from "lucide-react";
 import { formatInTimeZone } from "date-fns-tz";
@@ -20,7 +21,7 @@ const TZ = "America/Argentina/Buenos_Aires";
 /** FullCalendar no convierte zonas horarias con nombre sin un plugin: se le pasa la hora local de Buenos Aires como si fuera UTC. */
 const wall = (d: string) => formatInTimeZone(new Date(d), TZ, "yyyy-MM-dd'T'HH:mm:ss");
 
-type E = { id: string; title: string; type: string; startsAt: string; endsAt: string | null; status: string; listStatus: string; estimatedGuests: number | null; contactName: string; _count: { guests: number } };
+type E = { id: string; title: string; type: string; startsAt: string; endsAt: string | null; status: string; listStatus: string; estimatedGuests: number | null; contactName: string; hasSpecialDiets: boolean | null; diets: { total: number; byType: Record<string, number> }; _count: { guests: number } };
 type Tip = { e: E; x: number; y: number; below: boolean };
 
 const COLORS: Record<string, { bg: string; fg: string }> = {
@@ -128,6 +129,12 @@ function EventTip({ e, x, y, below }: Tip) {
         <span>Invitados aprox.: <strong>{e.estimatedGuests ?? "—"}</strong>{loaded ? ` · ${loaded} cargados` : ""}</span>
         <span>Contacto: {e.contactName}</span>
         <span className="text-muted">{EVENT_STATUS[e.status as keyof typeof EVENT_STATUS]} · Listado {LIST_STATUS[e.listStatus as keyof typeof LIST_STATUS]?.toLowerCase()}</span>
+        <span className={`mt-1 flex items-start gap-1.5 ${e.diets.total ? "text-ok" : "text-muted"}`}>
+          <Salad className="mt-0.5 size-4 shrink-0" />
+          {e.diets.total
+            ? <span><strong>Alimentación especial: {e.diets.total} invitado{e.diets.total === 1 ? "" : "s"}</strong><br />{DIET_KEYS.filter((k) => e.diets.byType[k]).map((k) => `${DIETS[k]}: ${e.diets.byType[k]}`).join(" · ")}</span>
+            : e.hasSpecialDiets === false ? "Sin alimentación especial" : "Alimentación especial: sin responder"}
+        </span>
       </div>
     </div>
   );

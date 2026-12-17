@@ -66,7 +66,21 @@ export const GET = route(async (req) => {
       estimatedGuests: true, contactName: true, hasSpecialDiets: true, _count: { select: { guests: true } },
     },
   });
-  return ok(events);
+  // Resumen de alimentación especial por evento (para el calendario)
+  const dietRows = events.length
+    ? await prisma.guest.findMany({
+        where: { eventId: { in: events.map((e) => e.id) }, NOT: { dietTypes: { isEmpty: true } } },
+        select: { eventId: true, dietTypes: true },
+      })
+    : [];
+  const diets = new Map<string, { total: number; byType: Record<string, number> }>();
+  for (const g of dietRows) {
+    const d = diets.get(g.eventId) ?? { total: 0, byType: {} };
+    d.total++;
+    for (const t of g.dietTypes) d.byType[t] = (d.byType[t] ?? 0) + 1;
+    diets.set(g.eventId, d);
+  }
+  return ok(events.map((e) => ({ ...e, diets: diets.get(e.id) ?? { total: 0, byType: {} } })));
 });
 
 export const POST = route(async (req) => {
