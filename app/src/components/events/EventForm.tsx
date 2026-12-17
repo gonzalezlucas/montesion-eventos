@@ -39,7 +39,7 @@ export function EventForm({ initial, eventId }: { initial: Partial<EventFormValu
   const [v, setV] = useState<EventFormValues>(() => ({ ...emptyEvent, ...initial }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sameDay, setSameDay] = useState<{ id: string; title: string }[]>([]);
+  const [sameDay, setSameDay] = useState<{ id: string; title: string; overlap: boolean; gapMinutes: number; when: string }[]>([]);
   const router = useRouter();
   const set = <K extends keyof EventFormValues>(k: K, val: EventFormValues[K]) => setV((x) => ({ ...x, [k]: val }));
 
@@ -56,13 +56,14 @@ export function EventForm({ initial, eventId }: { initial: Partial<EventFormValu
   const title = v.titleCustomized ? v.title : autoTitle;
 
   useEffect(() => {
-    if (!v.date) return setSameDay([]);
+    if (!v.date || !v.startTime) return setSameDay([]);
     const ctrl = new AbortController();
-    api<{ id: string; title: string }[]>(`/api/events?date=${v.date}${eventId ? `&exclude=${eventId}` : ""}`, { signal: ctrl.signal })
+    const qs = new URLSearchParams({ near: "1", date: v.date, startTime: v.startTime, endTime: v.endTime, ...(eventId ? { exclude: eventId } : {}) });
+    api<typeof sameDay>(`/api/events?${qs}`, { signal: ctrl.signal })
       .then(setSameDay)
       .catch(() => {});
     return () => ctrl.abort();
-  }, [v.date, eventId]);
+  }, [v.date, v.startTime, v.endTime, eventId]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,9 +156,15 @@ export function EventForm({ initial, eventId }: { initial: Partial<EventFormValu
           {sameDay.length > 0 && (
             <div className="flex gap-2 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn sm:col-span-2">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              <span>
-                Atención: ya hay {sameDay.length === 1 ? "un evento" : `${sameDay.length} eventos`} en esta fecha ({sameDay.map((s) => s.title).join(", ")}). Podés crearlo igual.
-              </span>
+              <div className="grid gap-1">
+                {sameDay.map((x) => (
+                  <span key={x.id}>
+                    {x.overlap ? "Se superpone con " : "Queda muy cerca de "}<strong>{x.title}</strong> ({x.when})
+                    {!x.overlap && `: solo ${x.gapMinutes >= 60 ? `${Math.floor(x.gapMinutes / 60)} h${x.gapMinutes % 60 ? ` ${x.gapMinutes % 60} min` : ""}` : `${x.gapMinutes} min`} entre uno y otro`}.
+                  </span>
+                ))}
+                <span className="text-xs">Podés guardarlo igual.</span>
+              </div>
             </div>
           )}
 

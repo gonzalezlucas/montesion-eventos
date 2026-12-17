@@ -4,7 +4,39 @@ import { requireApiUser, MANAGERS, ALL_ROLES } from "@/lib/auth";
 import { eventInput, toEventData } from "@/lib/eventSchema";
 import { syncInitialTables } from "@/lib/events";
 import { audit } from "@/lib/audit";
-import { zonedToUtc, fmtDate } from "@/lib/tz";
+import { zonedToUtc, fmtDate, fmtTime } from "@/lib/tz";
+
+const DEFAULT_HOURS = 6; // duración supuesta si el evento no tiene hora de fin
+const GAP_HOURS = 2; // margen mínimo entre eventos para no avisar
+const H = 36e5;
+
+/** Eventos que se superponen o quedan a menos de GAP_HOURS del horario indicado. */
+async function nearby(date: string, startTime: string, endTime: string, exclude: string | null) {
+  const start = zonedToUtc(date, startTime || "00:00");
+  let end = endTime ? zonedToUtc(date, endTime) : new Date(start.getTime() + DEFAULT_HOURS * H);
+  if (end <= start) end = new Date(end.getTime() + 24 * H);
+  const candidates = await prisma.event.findMany({
+    where: {
+      status: { not: "CANCELLED" },
+      startsAt: { gte: new Date(start.getTime() - 36 * H), lt: new Date(end.getTime() + GAP_HOURS * H) },
+      ...(exclude ? { id: { not: exclude } } : {}),
+    },
+    select: { id: true, title: true, startsAt: true, endsAt: true },
+    orderBy: { startsAt: "asc" },
+  });
+  const out = [];
+  for (const c of candidates) {
+    const cEnd = c.endsAt ?? new Date(c.startsAt.getTime() + DEFAULT_HOURS * H);
+    const overlap = c.startsAt < end && cEnd > start;
+    const gap = overlap ? 0 : Math.max(c.startsAt.getTime() - end.getTime(), start.getTime() - cEnd.getTime());
+    if (overlap || gap < GAP_HOURS * H)
+      out.push({
+        id: c.id, title: c.title, overlap, gapMinutes: Math.round(gap / 6e4),
+        when: `${fmtDate(c.startsAt)} de ${fmtTime(c.startsAt)} a ${c.endsAt ? fmtTime(c.endsAt) : "—"} h`,
+      });
+  }
+  return out;
+}
 
 export const GET = route(async (req) => {
   await requireApiUser(ALL_ROLES);
@@ -13,6 +45,10 @@ export const GET = route(async (req) => {
   const end = url.searchParams.get("end");
   const date = url.searchParams.get("date");
   const exclude = url.searchParams.get("exclude");
+  if (url.searchParams.get("near") && date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const t = (k: string) => (/^\d{2}:\d{2}$/.test(url.searchParams.get(k) ?? "") ? url.searchParams.get(k)! : "");
+    return ok(await nearby(date, t("startTime"), t("endTime"), exclude));
+  }
   const where: Record<string, unknown> = {};
   if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
     where.startsAt = { gte: zonedToUtc(date, "00:00"), lt: new Date(zonedToUtc(date, "00:00").getTime() + 864e5) };
