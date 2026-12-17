@@ -38,7 +38,7 @@ export const POST = route(async (req) => {
       role: data.role,
       canAddLateGuests: data.role !== "RECEPTION" ? true : Boolean(data.canAddLateGuests),
       passwordHash: await hashPassword(data.password),
-      mustChangePassword: true,
+      mustChangePassword: false,
     },
     select: publicFields,
   });

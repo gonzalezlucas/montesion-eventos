@@ -104,7 +104,7 @@ export function UsersAdmin({ meId }: { meId: string }) {
               <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-[#a8834d]" checked={form.canAddLateGuests} onChange={(e) => setForm({ ...form, canAddLateGuests: e.target.checked })} /> Puede cargar invitados de último momento</label>
             )}
             {!form.id && (
-              <Field label="Contraseña inicial" hint="La persona deberá cambiarla en su primer ingreso.">
+              <Field label="Contraseña inicial" hint="Mínimo 8 caracteres, con letras y números. La persona puede cambiarla después desde Mi perfil.">
                 <input className="input font-mono" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
               </Field>
             )}
@@ -126,7 +126,7 @@ export function UsersAdmin({ meId }: { meId: string }) {
               setErr((x as Error).message);
             }
           }}>
-            <p>Nueva contraseña temporal para <strong>{reset.u.name}</strong>. Se cerrarán sus sesiones abiertas y deberá cambiarla al ingresar.</p>
+            <p>Nueva contraseña para <strong>{reset.u.name}</strong>. Se cerrarán sus sesiones abiertas.</p>
             <input className="input font-mono" required value={reset.password} onChange={(e) => setReset({ ...reset, password: e.target.value })} />
             {err && <p className="text-sm text-bad">{err}</p>}
             <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={() => setReset(null)}>Cancelar</button><button className="btn-primary">Restablecer</button></div>

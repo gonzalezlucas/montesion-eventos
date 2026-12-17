@@ -38,7 +38,7 @@ export const PATCH = route<{ id: string }>(async (req, { params }) => {
     const err = validatePassword(body.resetPassword);
     if (err) return fail(400, err);
     data.passwordHash = await hashPassword(body.resetPassword);
-    data.mustChangePassword = true;
+    data.mustChangePassword = false;
   }
   const role = (data.role as string) ?? target.role;
   if (role !== "RECEPTION") data.canAddLateGuests = true;
