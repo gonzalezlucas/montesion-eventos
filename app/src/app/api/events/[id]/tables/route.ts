@@ -26,7 +26,10 @@ export const GET = route<{ id: string }>(async (_req, { params }) => {
   });
   return ok({
     defaultCapacity: e.tableCapacity,
-    tables: tables.map((t) => ({ ...t, effectiveCapacity: t.capacity ?? e.tableCapacity })),
+    // Solo las mesas configuradas; una mesa de número mayor se muestra únicamente si tiene invitados.
+    tables: tables
+      .filter((t) => !e.tableCount || t.number <= e.tableCount || t.guests.length > 0)
+      .map((t) => ({ ...t, effectiveCapacity: t.capacity ?? e.tableCapacity })),
     unassigned,
   });
 });
@@ -46,6 +49,7 @@ export const POST = route<{ id: string }>(async (req, { params }) => {
   if (await prisma.eventTable.findUnique({ where: { eventId_number: { eventId: id, number: t.number } } }))
     return fail(409, `Ya existe la mesa ${t.number}.`);
   const created = await prisma.eventTable.create({ data: { eventId: id, number: t.number, name: t.name || null, capacity: t.capacity ?? null } });
+  if (e.tableCount && t.number > e.tableCount) await prisma.event.update({ where: { id }, data: { tableCount: t.number } });
   await audit({ user: me, eventId: id, entity: "table", entityId: created.id, action: `Creó la mesa ${t.number}` });
   return ok(created);
 });

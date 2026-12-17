@@ -7,6 +7,7 @@ import { audit } from "@/lib/audit";
 import { notifyManagers } from "@/lib/notifications";
 import { searchKey, titleCase } from "@/lib/text";
 import { fmtDate } from "@/lib/tz";
+import { assertTablesExist } from "@/lib/events";
 
 type Ctx = { params: Promise<{ token: string; rest?: string[] }> };
 const ACTOR = "Cliente (formulario web)";
@@ -47,7 +48,7 @@ async function snapshot(eventId: string) {
     prisma.event.findUniqueOrThrow({ where: { id: eventId } }),
     prisma.guest.findMany({ where: { eventId }, include: { table: true }, orderBy: [{ createdAt: "desc" }] }),
     prisma.vendor.findMany({ where: { eventId }, orderBy: [{ createdAt: "desc" }] }),
-    prisma.eventTable.findMany({ where: { eventId }, orderBy: { number: "asc" }, select: { number: true, name: true } }),
+    prisma.eventTable.findMany({ where: { eventId }, orderBy: { number: "asc" }, select: { number: true, name: true, _count: { select: { guests: true } } } }),
   ]);
   return {
     event: {
@@ -59,7 +60,9 @@ async function snapshot(eventId: string) {
       tableCount: event.tableCount,
       hasSpecialDiets: event.hasSpecialDiets,
     },
-    tables,
+    tables: tables
+      .filter((t) => !event.tableCount || t.number <= event.tableCount || t._count.guests > 0)
+      .map((t) => ({ number: t.number, name: t.name })),
     guests: guests.map((g) => {
       const d = guestDTO(g);
       return { id: d.id, firstName: d.firstName, lastName: d.lastName, tableNumber: d.tableNumber, tableName: d.tableName, dietTypes: d.dietTypes, dietNotes: d.dietNotes };
@@ -94,6 +97,7 @@ export const POST = handle(async (req: Request, { params }: Ctx) => {
     const { guests } = z.object({ guests: z.array(guestInput).min(1).max(1000) }).parse(await readJson(req));
     const current = await prisma.guest.count({ where: { eventId: e.id } });
     if (current + guests.length > MAX_GUESTS) return fail(400, "Se superaría el máximo de invitados permitidos.");
+    if (e.hasTables) await assertTablesExist(e.id, guests.map((g) => (g.tableNumber ? Number(g.tableNumber) : null)));
     for (const g of guests) await createGuest(e.id, e.hasTables, g, "FORM");
     await touched(e.id, e.listStatus, e.title, `cargó ${guests.length} invitados con carga múltiple`);
     return ok(await snapshot(e.id));

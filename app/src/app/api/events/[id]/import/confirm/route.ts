@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { route, ok, readJson } from "@/lib/api";
 import { requireApiUser, MANAGERS } from "@/lib/auth";
-import { getEventOr404, ensureTable } from "@/lib/events";
+import { getEventOr404, ensureTable, assertTablesExist } from "@/lib/events";
 import { audit } from "@/lib/audit";
 import { cleanName, searchKey, titleCase } from "@/lib/text";
 
@@ -33,6 +33,7 @@ export const POST = route<{ id: string }>(async (req, { params }) => {
 
   const tableIds = new Map<number, string | null>();
   if (e.hasTables) {
+    await assertTablesExist(id, rows.map((r) => r.tableNumber));
     for (const n of new Set(rows.map((r) => r.tableNumber).filter((n): n is number => n != null))) {
       tableIds.set(n, await ensureTable(id, n));
     }
