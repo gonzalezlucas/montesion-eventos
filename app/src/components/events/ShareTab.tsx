@@ -19,6 +19,8 @@ type State = {
 export function ShareTab({ event, onChange }: { event: EventVM; onChange: () => void }) {
   const [s, setS] = useState<State | null>(null);
   const [busy, setBusy] = useState(false);
+  const [to, setTo] = useState(0);
+  const contacts = [{ name: event.contactName, phone: event.contactPhone }, ...event.extraContacts];
   const toast = useToast();
   const load = useCallback(() => api<State>(`/api/events/${event.id}/link`).then(setS).catch((e) => toast("error", e.message)), [event.id, toast]);
   useEffect(() => { load(); }, [load]);
@@ -41,7 +43,7 @@ export function ShareTab({ event, onChange }: { event: EventVM; onChange: () => 
   const request = async () => {
     // Abrimos la ventana antes del await para que el navegador no la bloquee.
     const win = window.open("about:blank", "_blank");
-    const r = await act("request");
+    const r = await act("request", { to });
     if (r?.whatsappUrl) {
       if (win) win.location.href = r.whatsappUrl;
       else window.location.href = r.whatsappUrl;
@@ -69,8 +71,16 @@ export function ShareTab({ event, onChange }: { event: EventVM; onChange: () => 
       <section className="card p-5 sm:p-6">
         <h2 className="text-2xl font-semibold">Solicitar listado de invitados</h2>
         <p className="mt-1 text-muted">
-          Se genera un enlace privado y exclusivo para este evento y se abre WhatsApp con el mensaje listo para enviar a {event.contactName} ({event.contactPhone}).
+          Se genera un enlace privado y exclusivo para este evento y se abre WhatsApp con el mensaje listo para enviar a {contacts[to]?.name} ({contacts[to]?.phone}).
         </p>
+        {contacts.length > 1 && (
+          <label className="mt-4 block max-w-md">
+            <span className="label">Enviar a</span>
+            <select className="input" value={to} onChange={(e) => setTo(Number(e.target.value))}>
+              {contacts.map((c, i) => <option key={i} value={i}>{c.name} · {c.phone}</option>)}
+            </select>
+          </label>
+        )}
         <div className="mt-5 flex flex-wrap gap-2">
           <button className="btn-gold min-h-12 px-5 text-base" disabled={busy || event.status !== "SCHEDULED"} onClick={request}>
             <MessageCircle className="size-5" /> {s.link?.lastSentAt ? "Reenviar solicitud" : "Solicitar listado de invitados"}

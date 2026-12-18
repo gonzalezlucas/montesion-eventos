@@ -34,6 +34,7 @@ export function InfoTab({ event, counts, onChange }: { event: EventVM; counts: C
     ["Horario", `${event.startTime} h${event.endTime ? ` a ${event.endTime} h` : ""}`],
     ["Contacto", event.contactName],
     ["Celular", <a key="p" className="inline-flex items-center gap-1 text-gold hover:underline" href={`tel:${event.contactPhone}`}><Phone className="size-3.5" />{event.contactPhone}</a>],
+    ...event.extraContacts.map((c, i) => [`Contacto ${i + 2}`, <span key={`c${i}`}>{c.name} · <a className="inline-flex items-center gap-1 text-gold hover:underline" href={`tel:${c.phone}`}><Phone className="size-3.5" />{c.phone}</a></span>] as [string, React.ReactNode]),
     ["Invitados estimados", event.estimatedGuests ?? "—"],
     ["Invitados cargados", <a key="g" className="text-gold hover:underline" href={`/eventos/${event.id}?tab=invitados`}>{counts.guests}</a>],
     ["Alimentación especial", event.hasSpecialDiets == null ? <span key="a" className="text-warn">Sin responder</span> : event.hasSpecialDiets ? <a key="a" className="text-gold hover:underline" href={`/eventos/${event.id}?tab=alimentacion`}>Sí · ver detalle</a> : "No"],

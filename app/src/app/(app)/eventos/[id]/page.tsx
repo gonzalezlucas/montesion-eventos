@@ -27,7 +27,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       event={{
         id: e.id, type: e.type, title: e.title, status: e.status, listStatus: e.listStatus, hasSpecialDiets: e.hasSpecialDiets,
         dateLong: fmtLong(e.startsAt), startTime: fmt(e.startsAt, "HH:mm"), endTime: e.endsAt ? fmt(e.endsAt, "HH:mm") : null,
-        contactName: e.contactName, contactPhone: e.contactPhone, estimatedGuests: e.estimatedGuests,
+        contactName: e.contactName, contactPhone: e.contactPhone,
+        extraContacts: (e.extraContacts as { name: string; phone: string }[] | null) ?? [], estimatedGuests: e.estimatedGuests,
         internalNotes: e.internalNotes, companyName: e.companyName, corporateName: e.corporateName,
         hasTables: e.hasTables, tableCount: e.tableCount, tableCapacity: e.tableCapacity,
         people: e.people.map((p) => ({ role: p.role, firstName: p.firstName, lastName: p.lastName })),

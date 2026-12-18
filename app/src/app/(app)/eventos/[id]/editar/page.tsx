@@ -15,7 +15,8 @@ export default async function EditEvent({ params }: { params: Promise<{ id: stri
   const p = (r: string) => e.people.find((x) => x.role === r);
   const initial: EventFormValues = {
     type: e.type, date: fmt(e.startsAt, "yyyy-MM-dd"), startTime: fmt(e.startsAt, "HH:mm"), endTime: e.endsAt ? fmt(e.endsAt, "HH:mm") : "",
-    contactName: e.contactName, contactPhone: e.contactPhone, estimatedGuests: e.estimatedGuests?.toString() ?? "",
+    contactName: e.contactName, contactPhone: e.contactPhone,
+    extraContacts: (e.extraContacts as { name: string; phone: string }[] | null) ?? [], estimatedGuests: e.estimatedGuests?.toString() ?? "",
     internalNotes: e.internalNotes ?? "",
     p1First: p("PARTNER_1")?.firstName ?? "", p1Last: p("PARTNER_1")?.lastName ?? "",
     p2First: p("PARTNER_2")?.firstName ?? "", p2Last: p("PARTNER_2")?.lastName ?? "",

@@ -10,6 +10,12 @@ export const personSchema = z.object({
   lastName: name,
 });
 
+export const contactSchema = z.object({
+  name: z.string().trim().min(2, "Ingresá el nombre de cada contacto adicional.").max(120),
+  phone: z.string().trim().min(6, "Ingresá un celular válido para cada contacto adicional.").max(30),
+});
+export type ExtraContact = z.infer<typeof contactSchema>;
+
 export const eventInput = z
   .object({
     type: z.enum(["WEDDING", "FIFTEEN", "BIRTHDAY", "CORPORATE", "ANNIVERSARY", "OTHER"]),
@@ -18,6 +24,7 @@ export const eventInput = z
     endTime: z.string().regex(/^\d{2}:\d{2}$/).optional().or(z.literal("")),
     contactName: z.string().trim().min(2, "Ingresá el nombre de la persona de contacto.").max(120),
     contactPhone: z.string().trim().min(6, "Ingresá un teléfono celular válido.").max(30),
+    extraContacts: z.array(contactSchema).max(10).default([]),
     estimatedGuests: z.coerce.number().int().min(0).max(5000).optional().nullable(),
     internalNotes: z.string().max(4000).optional().nullable(),
     people: z.array(personSchema).max(3).default([]),
@@ -72,6 +79,7 @@ export function toEventData(v: EventInput) {
       endsAt,
       contactName: v.contactName,
       contactPhone: v.contactPhone,
+      extraContacts: v.extraContacts,
       estimatedGuests: v.estimatedGuests ?? null,
       internalNotes: v.internalNotes || null,
       companyName: v.type === "CORPORATE" ? v.companyName || null : null,

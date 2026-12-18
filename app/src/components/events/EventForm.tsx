@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, RotateCcw } from "lucide-react";
+import { AlertTriangle, RotateCcw, Plus, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { EVENT_TYPES, buildTitle, type EventTypeKey } from "@/lib/labels";
 import { Field, Spinner, cx } from "@/components/ui";
@@ -16,6 +16,7 @@ export type EventFormValues = {
   endTime: string;
   contactName: string;
   contactPhone: string;
+  extraContacts: { name: string; phone: string }[];
   estimatedGuests: string;
   internalNotes: string;
   p1First: string; p1Last: string; p2First: string; p2Last: string; hFirst: string; hLast: string;
@@ -30,7 +31,7 @@ export type EventFormValues = {
 };
 
 export const emptyEvent: EventFormValues = {
-  type: "FIFTEEN", date: "", startTime: "21:00", endTime: "", contactName: "", contactPhone: "", estimatedGuests: "",
+  type: "FIFTEEN", date: "", startTime: "21:00", endTime: "", contactName: "", contactPhone: "", extraContacts: [], estimatedGuests: "",
   internalNotes: "", p1First: "", p1Last: "", p2First: "", p2Last: "", hFirst: "", hLast: "", companyName: "",
   corporateName: "", title: "", titleCustomized: false, hasTables: true, tableCount: "", tableCapacity: "", tableNames: "",
 };
@@ -72,6 +73,7 @@ export function EventForm({ initial, eventId }: { initial: Partial<EventFormValu
     const payload = {
       type: v.type, date: v.date, startTime: v.startTime, endTime: v.endTime,
       contactName: v.contactName, contactPhone: v.contactPhone,
+      extraContacts: v.extraContacts.filter((c) => c.name.trim() || c.phone.trim()),
       estimatedGuests: v.estimatedGuests ? Number(v.estimatedGuests) : null,
       internalNotes: v.internalNotes, people, companyName: v.companyName, corporateName: v.corporateName,
       title, titleCustomized: v.titleCustomized, hasTables: v.hasTables,
@@ -172,6 +174,26 @@ export function EventForm({ initial, eventId }: { initial: Partial<EventFormValu
           <Field label="Celular con WhatsApp" hint="Característica sin 0 y número sin 15. Ej.: 291 412-3456">
             <PhoneInput required value={v.contactPhone} onChange={(x) => set("contactPhone", x)} />
           </Field>
+          {v.extraContacts.map((c, i) => {
+            const upd = (patch: Partial<typeof c>) => set("extraContacts", v.extraContacts.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+            return (
+              <div key={i} className="grid gap-4 rounded-xl border border-line p-3 sm:col-span-2 sm:grid-cols-2">
+                <Field label={`Contacto ${i + 2} · Nombre y apellido`}><input className="input" required value={c.name} onChange={(e) => upd({ name: e.target.value })} /></Field>
+                <div className="flex items-end gap-2">
+                  <Field label="Celular con WhatsApp" className="flex-1"><PhoneInput required value={c.phone} onChange={(x) => upd({ phone: x })} /></Field>
+                  <button type="button" className="btn-ghost btn-sm mb-1.5 text-bad" aria-label="Quitar contacto" title="Quitar contacto"
+                    onClick={() => set("extraContacts", v.extraContacts.filter((_, j) => j !== i))}><X className="size-4" /></button>
+                </div>
+              </div>
+            );
+          })}
+          {v.extraContacts.length < 10 && (
+            <div className="sm:col-span-2">
+              <button type="button" className="btn-outline btn-sm" onClick={() => set("extraContacts", [...v.extraContacts, { name: "", phone: "" }])}>
+                <Plus className="size-4" /> Agregar otro contacto
+              </button>
+            </div>
+          )}
           <Field label="Cantidad estimada de invitados"><input className="input" type="number" min={0} max={5000} value={v.estimatedGuests} onChange={(e) => set("estimatedGuests", e.target.value)} /></Field>
           <Field label="Observaciones internas" className="sm:col-span-2">
             <textarea className="input min-h-24" value={v.internalNotes} onChange={(e) => set("internalNotes", e.target.value)} />

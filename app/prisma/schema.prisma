@@ -113,6 +113,7 @@ model Event {
   endsAt          DateTime?   @map("ends_at")
   contactName     String      @map("contact_name")
   contactPhone    String      @map("contact_phone")
+  extraContacts   Json        @default("[]") @map("extra_contacts")
   estimatedGuests Int?        @map("estimated_guests")
   internalNotes   String?     @map("internal_notes")
   companyName     String?     @map("company_name")

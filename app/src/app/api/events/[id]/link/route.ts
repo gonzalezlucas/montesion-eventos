@@ -8,7 +8,7 @@ import { audit } from "@/lib/audit";
 import { toWhatsAppNumber } from "@/lib/text";
 import { fmtLong } from "@/lib/tz";
 
-async function linkState(eventId: string) {
+async function linkState(eventId: string, to = 0) {
   const [e, link, settings, submissions] = await Promise.all([
     prisma.event.findUniqueOrThrow({ where: { id: eventId } }),
     prisma.submissionLink.findFirst({ where: { eventId }, orderBy: { createdAt: "desc" } }),
@@ -16,13 +16,15 @@ async function linkState(eventId: string) {
     prisma.submission.findMany({ where: { eventId }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
   const url = link ? `${appUrl()}/invitados/${link.token}` : null;
-  const phone = toWhatsAppNumber(e.contactPhone);
+  const contacts = [{ name: e.contactName, phone: e.contactPhone }, ...((e.extraContacts as { name: string; phone: string }[] | null) ?? [])];
+  const recipient = contacts[to] ?? contacts[0];
+  const phone = toWhatsAppNumber(recipient.phone);
   const message = url
     ? settings.whatsappTemplate
         .replaceAll("{enlace}", url)
         .replaceAll("{evento}", e.title)
         .replaceAll("{fecha}", fmtLong(e.startsAt))
-        .replaceAll("{contacto}", e.contactName)
+        .replaceAll("{contacto}", recipient.name)
     : null;
   const closedReason = formClosedReason(e);
   const expired = Boolean(closedReason || (link?.expiresAt && link.expiresAt < new Date()));
@@ -53,13 +55,14 @@ export const GET = route<{ id: string }>(async (_req, { params }) => {
 const schema = z.object({
   action: z.enum(["request", "create", "regenerate", "deactivate", "activate", "close", "reopen", "sent", "expiry"]),
   expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+  to: z.number().int().min(0).max(10).optional(),
 });
 
 export const POST = route<{ id: string }>(async (req, { params }) => {
   const me = await requireApiUser(MANAGERS);
   const { id } = await params;
   const e = await getEventOr404(id);
-  const { action, expiresAt } = schema.parse(await readJson(req));
+  const { action, expiresAt, to = 0 } = schema.parse(await readJson(req));
   const current = await prisma.submissionLink.findFirst({ where: { eventId: id }, orderBy: { createdAt: "desc" } });
 
   const newLink = async () => {
@@ -118,5 +121,5 @@ export const POST = route<{ id: string }>(async (req, { params }) => {
       break;
   }
   if (msg) await audit({ user: me, eventId: id, entity: "link", action: msg });
-  return ok(await linkState(id));
+  return ok(await linkState(id, to));
 });

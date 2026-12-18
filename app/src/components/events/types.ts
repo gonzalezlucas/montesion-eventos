@@ -1,7 +1,7 @@
 export type EventVM = {
   id: string; type: string; title: string; status: "SCHEDULED" | "DONE" | "CANCELLED";
   listStatus: "PENDING" | "IN_PROGRESS" | "RECEIVED" | "CLOSED"; hasSpecialDiets: boolean | null;
-  dateLong: string; startTime: string; endTime: string | null; contactName: string; contactPhone: string;
+  dateLong: string; startTime: string; endTime: string | null; contactName: string; contactPhone: string; extraContacts: { name: string; phone: string }[];
   estimatedGuests: number | null; internalNotes: string | null; companyName: string | null; corporateName: string | null;
   hasTables: boolean; tableCount: number | null; tableCapacity: number | null;
   people: { role: string; firstName: string; lastName: string }[];
