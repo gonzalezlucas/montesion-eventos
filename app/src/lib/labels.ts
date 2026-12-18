@@ -1,5 +1,5 @@
 export const EVENT_TYPES = {
-  WEDDING: "Casamiento",
+  WEDDING: "Boda",
   FIFTEEN: "Fiesta de 15 años",
   BIRTHDAY: "Cumpleaños",
   CORPORATE: "Evento empresarial",
@@ -55,8 +55,8 @@ export function buildTitle(input: {
   const p2 = p.find((x) => x.role === "PARTNER_2");
   switch (input.type) {
     case "WEDDING":
-      if (p1?.firstName && p2?.firstName) return `Casamiento de ${p1.firstName} y ${p2.firstName}`;
-      return "Casamiento";
+      if (p1?.firstName && p2?.firstName) return `Boda de ${p1.firstName} y ${p2.firstName}`;
+      return "Boda";
     case "FIFTEEN":
       return honoree?.firstName ? `15 años de ${`${honoree.firstName} ${honoree.lastName}`.trim()}` : "Fiesta de 15 años";
     case "BIRTHDAY":

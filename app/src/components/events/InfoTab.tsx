@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, XCircle, CalendarClock, RotateCcw, Phone } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, XCircle, CalendarClock, RotateCcw, Phone, Pencil } from "lucide-react";
 import { TimeSelect } from "@/components/TimeSelect";
 import { api, fDate, fDateTime } from "@/lib/client";
 import { EVENT_TYPES, LIST_STATUS, type EventTypeKey } from "@/lib/labels";
@@ -34,6 +35,7 @@ export function InfoTab({ event, counts, onChange }: { event: EventVM; counts: C
     ["Contacto", event.contactName],
     ["Celular", <a key="p" className="inline-flex items-center gap-1 text-gold hover:underline" href={`tel:${event.contactPhone}`}><Phone className="size-3.5" />{event.contactPhone}</a>],
     ["Invitados estimados", event.estimatedGuests ?? "—"],
+    ["Invitados cargados", <a key="g" className="text-gold hover:underline" href={`/eventos/${event.id}?tab=invitados`}>{counts.guests}</a>],
     ["Alimentación especial", event.hasSpecialDiets == null ? <span key="a" className="text-warn">Sin responder</span> : event.hasSpecialDiets ? <a key="a" className="text-gold hover:underline" href={`/eventos/${event.id}?tab=alimentacion`}>Sí · ver detalle</a> : "No"],
     ["Modalidad", event.hasTables ? `Con mesas asignadas${event.tableCapacity ? ` · hasta ${event.tableCapacity} por mesa` : ""}` : "Modalidad libre (sin mesas)"],
     ["Creado", `${fDate(event.createdAt)}${event.createdBy ? ` por ${event.createdBy}` : ""}`],
@@ -42,7 +44,10 @@ export function InfoTab({ event, counts, onChange }: { event: EventVM; counts: C
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
       <section className="card p-5 sm:p-6">
-        <h2 className="mb-3 text-2xl font-semibold">Información general</h2>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <h2 className="mr-auto text-2xl font-semibold">Información general</h2>
+          <Link href={`/eventos/${event.id}/editar`} className="btn-outline btn-sm"><Pencil className="size-4" /> Editar datos</Link>
+        </div>
         <dl className="grid gap-x-6 sm:grid-cols-[200px_1fr]">
           {rows.map(([k, v]) => (
             <div key={k} className="contents">

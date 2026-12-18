@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Search, PartyPopper } from "lucide-react";
+import { Plus, Search, PartyPopper, Pencil } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePageUser, MANAGERS } from "@/lib/auth";
 import { fmtDate, fmt, startOfTodayUtc } from "@/lib/tz";
@@ -64,7 +64,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead>
-                <tr><th>Fecha</th><th>Evento</th><th className="hidden md:table-cell">Tipo</th><th>Invitados</th><th>Estado</th><th className="hidden sm:table-cell">Listado</th></tr>
+                <tr><th>Fecha</th><th>Evento</th><th className="hidden md:table-cell">Tipo</th><th>Invitados</th><th>Estado</th><th className="hidden sm:table-cell">Listado</th><th className="w-12"></th></tr>
               </thead>
               <tbody>
                 {events.map((e) => (
@@ -77,6 +77,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                     <td>{e._count.guests}{e.estimatedGuests ? <span className="text-muted"> / {e.estimatedGuests}</span> : null}</td>
                     <td><StatusBadge value={e.status} label={EVENT_STATUS[e.status]} /></td>
                     <td className="hidden sm:table-cell"><StatusBadge value={e.listStatus} label={LIST_STATUS[e.listStatus]} /></td>
+                    <td><Link href={`/eventos/${e.id}/editar`} className="btn-ghost btn-sm" title="Editar datos del evento" aria-label={`Editar ${e.title}`}><Pencil className="size-4" /></Link></td>
                   </tr>
                 ))}
               </tbody>
