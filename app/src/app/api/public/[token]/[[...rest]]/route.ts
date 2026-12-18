@@ -7,7 +7,7 @@ import { audit } from "@/lib/audit";
 import { notifyManagers } from "@/lib/notifications";
 import { searchKey, titleCase } from "@/lib/text";
 import { fmtDate } from "@/lib/tz";
-import { assertTablesExist } from "@/lib/events";
+import { assertTablesExist, formClosedReason } from "@/lib/events";
 
 type Ctx = { params: Promise<{ token: string; rest?: string[] }> };
 const ACTOR = "Cliente (formulario web)";
@@ -18,7 +18,8 @@ async function resolve(token: string) {
   const link = await prisma.submissionLink.findUnique({ where: { token }, include: { event: true } });
   if (!link || !link.active) throw new HttpError(404, "Este enlace no es válido o fue desactivado. Comunicate con Montesion Eventos.");
   if (link.expiresAt && link.expiresAt < new Date()) throw new HttpError(410, "Este enlace venció. Comunicate con Montesion Eventos para recibir uno nuevo.");
-  if (link.event.status !== "SCHEDULED") throw new HttpError(410, "La carga de datos para este evento ya no está disponible.");
+  const closed = formClosedReason(link.event);
+  if (closed) throw new HttpError(410, `${closed} La carga de datos para este evento ya no está disponible.`);
   return link;
 }
 

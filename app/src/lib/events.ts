@@ -74,3 +74,16 @@ export function tableLabel(t: { number: number; name: string | null } | null | u
 export function actorName(u: SessionUser | null) {
   return u?.name ?? "Sistema";
 }
+
+/** Fin efectivo del evento: hora de finalización o, si no tiene, 6 horas después del inicio. */
+export function eventEnd(e: { startsAt: Date; endsAt: Date | null }) {
+  return e.endsAt ?? new Date(e.startsAt.getTime() + 6 * 36e5);
+}
+
+/** El enlace para clientes deja de funcionar cuando el evento termina o deja de estar programado. */
+export function formClosedReason(e: { status: string; startsAt: Date; endsAt: Date | null }): string | null {
+  if (e.status === "DONE") return "El evento ya fue realizado.";
+  if (e.status === "CANCELLED") return "El evento fue cancelado.";
+  if (eventEnd(e) < new Date()) return "El evento ya finalizó.";
+  return null;
+}

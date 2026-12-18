@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { route, ok, readJson, fail } from "@/lib/api";
 import { requireApiUser, MANAGERS, randomToken } from "@/lib/auth";
-import { getEventOr404 } from "@/lib/events";
+import { getEventOr404, eventEnd, formClosedReason } from "@/lib/events";
 import { getSettings, appUrl } from "@/lib/settings";
 import { audit } from "@/lib/audit";
 import { toWhatsAppNumber } from "@/lib/text";
@@ -24,12 +24,15 @@ async function linkState(eventId: string) {
         .replaceAll("{fecha}", fmtLong(e.startsAt))
         .replaceAll("{contacto}", e.contactName)
     : null;
-  const expired = Boolean(link?.expiresAt && link.expiresAt < new Date());
+  const closedReason = formClosedReason(e);
+  const expired = Boolean(closedReason || (link?.expiresAt && link.expiresAt < new Date()));
   return {
     link: link && {
       id: link.id, active: link.active, expiresAt: link.expiresAt, createdAt: link.createdAt,
       lastAccessAt: link.lastAccessAt, lastSentAt: link.lastSentAt, revokedAt: link.revokedAt, expired,
     },
+    closedReason,
+    eventEndsAt: eventEnd(e),
     url,
     phone,
     whatsappUrl: url && phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message!)}` : null,
@@ -57,23 +60,19 @@ export const POST = route<{ id: string }>(async (req, { params }) => {
   const { id } = await params;
   const e = await getEventOr404(id);
   const { action, expiresAt } = schema.parse(await readJson(req));
-  const settings = await getSettings();
   const current = await prisma.submissionLink.findFirst({ where: { eventId: id }, orderBy: { createdAt: "desc" } });
 
   const newLink = async () => {
     await prisma.submissionLink.updateMany({ where: { eventId: id, active: true }, data: { active: false, revokedAt: new Date() } });
-    // La vigencia por defecto llega hasta N días después de creado, pero nunca vence antes del día posterior al evento.
-    const byDays = new Date(Date.now() + settings.linkExpiryDays * 864e5);
-    const afterEvent = new Date(e.startsAt.getTime() + 2 * 864e5);
-    return prisma.submissionLink.create({
-      data: { eventId: id, token: randomToken(24), expiresAt: byDays > afterEvent ? byDays : afterEvent },
-    });
+    // Sin vencimiento propio: deja de funcionar cuando el evento finaliza (o antes, si se fija una fecha).
+    return prisma.submissionLink.create({ data: { eventId: id, token: randomToken(24), expiresAt: null } });
   };
 
   let msg = "";
   switch (action) {
     case "request":
     case "create":
+      if (formClosedReason(e)) return fail(400, `${formClosedReason(e)} No se puede enviar el formulario al cliente.`);
       if (!current || !current.active || (current.expiresAt && current.expiresAt < new Date())) {
         await newLink();
         msg = "Generó un enlace privado para el formulario";

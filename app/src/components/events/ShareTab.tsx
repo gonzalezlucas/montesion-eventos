@@ -9,6 +9,7 @@ import type { EventVM } from "./types";
 
 type State = {
   link: null | { id: string; active: boolean; expiresAt: string | null; createdAt: string; lastAccessAt: string | null; lastSentAt: string | null; expired: boolean };
+  closedReason: string | null; eventEndsAt: string;
   url: string | null; phone: string; whatsappUrl: string | null; message: string | null;
   listStatus: keyof typeof LIST_STATUS;
   submissions: { id: string; createdAt: string; guestCount: number; vendorCount: number; isModification: boolean }[];
@@ -81,7 +82,7 @@ export function ShareTab({ event, onChange }: { event: EventVM; onChange: () => 
           <div className="mt-6 rounded-xl border border-line bg-cream p-4">
             <div className="mb-1 flex items-center gap-2 text-sm text-muted">
               Enlace privado
-              {active ? <span className="badge bg-ok-soft text-ok">Activo</span> : <span className="badge bg-bad-soft text-bad">{s.link?.expired ? "Vencido" : "Desactivado"}</span>}
+              {active ? <span className="badge bg-ok-soft text-ok">Activo</span> : <span className="badge bg-bad-soft text-bad">{s.link?.expired ? (s.closedReason ? "Vencido: evento finalizado" : "Vencido") : "Desactivado"}</span>}
             </div>
             <div className="font-mono text-sm break-all">{s.url}</div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -102,8 +103,9 @@ export function ShareTab({ event, onChange }: { event: EventVM; onChange: () => 
               <span>Creado: {fDateTime(s.link?.createdAt)}</span>
               <span>Último envío: {s.link?.lastSentAt ? fDateTime(s.link.lastSentAt) : "—"}</span>
               <span>Último acceso del cliente: {s.link?.lastAccessAt ? fDateTime(s.link.lastAccessAt) : "—"}</span>
+              <span className="sm:col-span-2">Vence automáticamente al finalizar el evento: {fDateTime(s.eventEndsAt)}.</span>
               <label className="flex items-center gap-2">
-                Vence:
+                Vencer antes (opcional):
                 <input type="date" className="input min-h-8 w-auto px-2 py-0 text-sm" value={s.link?.expiresAt ? isoDateTz(s.link.expiresAt) : ""}
                   onChange={(e) => act("expiry", { expiresAt: e.target.value || null }, "Vencimiento actualizado.")} />
               </label>

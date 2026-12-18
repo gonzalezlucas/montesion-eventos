@@ -57,9 +57,6 @@ export function SettingsForm({ initial }: { initial: S }) {
       <form onSubmit={save} className="card grid gap-4 p-5 sm:p-6">
         <h2 className="text-2xl font-semibold">General</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Vigencia de los enlaces para clientes (días)" hint="Nunca vencen antes de pasado el evento. Se puede cambiar por evento.">
-            <input className="input" type="number" min={1} max={365} value={s.linkExpiryDays} onChange={(e) => setS({ ...s, linkExpiryDays: Number(e.target.value) })} />
-          </Field>
           <Field label="Avisar eventos próximos con (días de anticipación)">
             <input className="input" type="number" min={1} max={60} value={s.upcomingDays} onChange={(e) => setS({ ...s, upcomingDays: Number(e.target.value) })} />
           </Field>
