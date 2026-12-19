@@ -7,6 +7,7 @@ import { api, fTime, norm } from "@/lib/client";
 import { Field, Modal, Spinner, useToast, cx } from "@/components/ui";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { VendorFields, emptyVendor } from "@/components/events/VendorForm";
+import { KioskSwitch } from "@/components/schedule/KioskSwitch";
 
 type Row = {
   id: string; kind: "guest" | "vendor"; firstName: string; lastName: string; key: string;
@@ -155,14 +156,15 @@ export function AttendanceScreen({ event, user }: { event: { id: string; title: 
         <div className="flex items-center gap-3">
           <Link href={user.isManager ? `/eventos/${event.id}?tab=asistencia` : "/asistencia"} className="btn-ghost btn-sm" aria-label="Volver"><ArrowLeft className="size-5" /></Link>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/api/logo" alt="Montesion" className="logo-img hidden h-10 w-auto sm:block" />
-          <div className="min-w-0 flex-1 sm:border-l sm:border-line sm:pl-4">
-            <div className="text-xs tracking-[0.25em] text-gold uppercase">Control de asistencia</div>
+          <img src="/api/logo" alt="Montesion" className="logo-img hidden h-10 w-auto md:block" />
+          <div className="min-w-0 flex-1 md:border-l md:border-line md:pl-4">
+            <div className="truncate text-xs tracking-[0.25em] text-gold uppercase">Control de asistencia</div>
             <div className="truncate font-serif text-xl font-semibold sm:text-2xl">{event.title}</div>
           </div>
-          <span className={cx("hidden items-center gap-1.5 text-xs sm:flex", online ? "text-ok" : "text-bad")}>
+          <span className={cx("hidden items-center gap-1.5 text-xs xl:flex", online ? "text-ok" : "text-bad")}>
             <span className={cx("size-2 rounded-full", online ? "bg-ok" : "bg-bad")} />{online ? "Conectado" : "Sin conexión"}
           </span>
+          <KioskSwitch eventId={event.id} active="guests" />
           {user.canAddLate && (
             <button className="btn-outline btn-sm" onClick={() => setLate(true)}><UserPlus className="size-4" /><span className="hidden md:inline">Último momento</span></button>
           )}
