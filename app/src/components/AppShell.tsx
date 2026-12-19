@@ -17,7 +17,7 @@ const NAV = [
   { href: "/", label: "Inicio", icon: Home, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/calendario", label: "Calendario", icon: CalendarDays, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/eventos", label: "Eventos", icon: PartyPopper, roles: ["ADMIN", "ORGANIZER"] },
-  { href: "/asistencia", label: "Control de asistencia", icon: ClipboardCheck, roles: ["ADMIN", "ORGANIZER", "RECEPTION"] },
+  { href: "/asistencia", label: "Asistencia / Cronograma", icon: ClipboardCheck, roles: ["ADMIN", "ORGANIZER", "RECEPTION"] },
   { href: "/usuarios", label: "Usuarios", icon: Users, roles: ["ADMIN"] },
   { href: "/estadisticas", label: "Estadísticas", icon: BarChart3, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/configuracion", label: "Configuración", icon: Settings, roles: ["ADMIN"] },

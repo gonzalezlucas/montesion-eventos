@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Info, Users, LayoutGrid, Salad, Briefcase, ClipboardCheck, FileUp, Share2, History, FileDown, Pencil, ArrowLeft,
+  Info, Users, LayoutGrid, Salad, Briefcase, ClipboardCheck, FileUp, Share2, History, FileDown, Pencil, ArrowLeft, CalendarClock,
 } from "lucide-react";
 import { EVENT_STATUS, LIST_STATUS } from "@/lib/labels";
 import { StatusBadge, cx } from "@/components/ui";
@@ -17,6 +17,7 @@ import { ImportTab } from "./ImportTab";
 import { HistoryTab } from "./HistoryTab";
 import { ReportsTab } from "./ReportsTab";
 import { DietsTab } from "./DietsTab";
+import { ScheduleBoard } from "@/components/schedule/ScheduleBoard";
 
 export function EventView({ event, counts, tab }: { event: EventVM; counts: Counts; tab: string }) {
   const router = useRouter();
@@ -26,6 +27,7 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
     ...(event.hasTables ? [["mesas", "Mesas", LayoutGrid] as const] : []),
     ["alimentacion", "Alimentación especial", Salad],
     ["proveedores", "Extras y proveedores", Briefcase],
+    ["cronograma", "Cronograma", CalendarClock],
     ["asistencia", "Control de asistencia", ClipboardCheck],
     ["importar", "Importar invitados", FileUp],
     ["compartir", "Compartir formulario", Share2],
@@ -94,6 +96,14 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
               </p>
             </div>
             <Link href={`/asistencia/${event.id}`} className="btn-gold"><ClipboardCheck className="size-4" /> Abrir pantalla de recepción</Link>
+          </div>
+        )}
+        {tab === "cronograma" && (
+          <div className="grid gap-3">
+            <div className="flex justify-end">
+              <Link href={`/asistencia/${event.id}/cronograma`} className="btn-outline btn-sm"><CalendarClock className="size-4" /> Abrir vista de tablet</Link>
+            </div>
+            <ScheduleBoard eventId={event.id} mode="admin" canImport contacts={[{ name: event.contactName, phone: event.contactPhone }, ...event.extraContacts]} disabled={event.status === "CANCELLED"} />
           </div>
         )}
         {tab === "importar" && <ImportTab event={event} onChange={refresh} />}
