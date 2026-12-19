@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Check, Pencil, Trash2, MessageCircle, FileText, ClipboardPaste, StickyNote, Clock, RotateCcw, CalendarClock } from "lucide-react";
 import { api } from "@/lib/client";
@@ -92,8 +93,8 @@ export function ScheduleBoard({
 
   return (
     <div className={cx("grid gap-4", big && "mx-auto w-full max-w-4xl")}>
-      {/* Encabezado tipo tarjeta, como el cronograma en papel */}
-      <section className="card relative overflow-hidden px-5 py-6 text-center sm:px-8">
+      {/* Encabezado tipo tarjeta, como el cronograma en papel (sólo en la tablet) */}
+      {big && <section className="card relative overflow-hidden px-5 py-6 text-center sm:px-8">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold-soft via-gold to-gold-soft" />
         <p className="text-xs tracking-[0.35em] text-gold uppercase">Cronograma</p>
         <h2 className={cx("mt-1 font-serif leading-tight font-semibold", big ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl")}>{s.event.title}</h2>
@@ -103,7 +104,7 @@ export function ScheduleBoard({
             {s.items.length} momentos{doneCount ? ` · ${doneCount} ${doneCount === 1 ? "realizado" : "realizados"}` : ""}
           </p>
         )}
-      </section>
+      </section>}
 
       {/* Acciones */}
       <div className="flex flex-wrap items-center gap-2">
@@ -117,6 +118,9 @@ export function ScheduleBoard({
           <button className="btn-outline" disabled={!s.items.length} onClick={() => setShareOpen(true)}><MessageCircle className="size-4 text-ok" /> Enviar por WhatsApp</button>
         )}
         <PdfButton eventId={eventId} big={big} />
+        {mode === "admin" && (
+          <Link href={`/asistencia/${eventId}/cronograma`} className="btn-outline"><CalendarClock className="size-4" /> Abrir vista de tablet</Link>
+        )}
         {doneCount > 0 && (
           <button className={cx("btn-ghost ml-auto text-muted", big && "min-h-12")} disabled={!!busy}
             onClick={() => confirmDialog("¿Desmarcar todos los momentos realizados?") && send("reset", `/api/events/${eventId}/schedule`, "POST", { action: "reset-done" }, "Se desmarcaron los momentos.")}>
