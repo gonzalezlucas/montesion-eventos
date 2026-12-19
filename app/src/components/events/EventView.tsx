@@ -99,12 +99,7 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
           </div>
         )}
         {tab === "cronograma" && (
-          <div className="grid gap-3">
-            <div className="flex justify-end">
-              <Link href={`/asistencia/${event.id}/cronograma`} className="btn-outline btn-sm"><CalendarClock className="size-4" /> Abrir vista de tablet</Link>
-            </div>
-            <ScheduleBoard eventId={event.id} mode="admin" canImport contacts={[{ name: event.contactName, phone: event.contactPhone }, ...event.extraContacts]} disabled={event.status === "CANCELLED"} />
-          </div>
+          <ScheduleBoard eventId={event.id} mode="admin" canImport contacts={[{ name: event.contactName, phone: event.contactPhone }, ...event.extraContacts]} disabled={event.status === "CANCELLED"} />
         )}
         {tab === "importar" && <ImportTab event={event} onChange={refresh} />}
         {tab === "compartir" && <ShareTab event={event} onChange={refresh} />}
