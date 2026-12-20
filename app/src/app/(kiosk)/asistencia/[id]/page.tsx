@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { requirePageUser, canAddLate } from "@/lib/auth";
+import { requirePageUser, ALL_ROLES, canAddLate } from "@/lib/auth";
 import { fmtDate } from "@/lib/tz";
 import { AttendanceScreen } from "@/components/attendance/AttendanceScreen";
 
 export const metadata = { title: "Control de asistencia" };
 
 export default async function AttendancePage({ params }: { params: Promise<{ id: string }> }) {
-  const me = await requirePageUser();
+  const me = await requirePageUser(ALL_ROLES);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const e = await prisma.event.findUnique({ where: { id } });

@@ -1,5 +1,5 @@
 // Crea o actualiza un usuario desde la línea de comandos.
-// Uso: node scripts/create-admin.mjs <usuario> "<Nombre>" [ADMIN|ORGANIZER|RECEPTION]
+// Uso: node scripts/create-admin.mjs <usuario> "<Nombre>" [ADMIN|ORGANIZER|RECEPTION|STOCK]
 // La contraseña se toma de la variable de entorno NEW_PASSWORD (no se guarda en el código).
 import pg from "pg";
 import { hash } from "@node-rs/argon2";
@@ -7,10 +7,10 @@ import { hash } from "@node-rs/argon2";
 const [username, name = username, role = "ADMIN"] = process.argv.slice(2);
 const password = process.env.NEW_PASSWORD;
 if (!username || !password) {
-  console.error('Uso: NEW_PASSWORD="..." node scripts/create-admin.mjs <usuario> "<Nombre>" [ADMIN|ORGANIZER|RECEPTION]');
+  console.error('Uso: NEW_PASSWORD="..." node scripts/create-admin.mjs <usuario> "<Nombre>" [ADMIN|ORGANIZER|RECEPTION|STOCK]');
   process.exit(1);
 }
-if (!["ADMIN", "ORGANIZER", "RECEPTION"].includes(role)) {
+if (!["ADMIN", "ORGANIZER", "RECEPTION", "STOCK"].includes(role)) {
   console.error("Rol inválido");
   process.exit(1);
 }

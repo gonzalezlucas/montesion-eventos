@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { route, ok, readJson } from "@/lib/api";
-import { requireApiUser, ALL_ROLES } from "@/lib/auth";
+import { requireApiUser, ALL_ROLES, isManager } from "@/lib/auth";
 import { sweepNotifications } from "@/lib/notifications";
 
 export const GET = route(async () => {
   const me = await requireApiUser(ALL_ROLES);
-  if (me.role !== "RECEPTION") await sweepNotifications();
+  if (isManager(me)) await sweepNotifications();
   const [items, unread] = await Promise.all([
     prisma.notification.findMany({ where: { userId: me.id }, orderBy: { createdAt: "desc" }, take: 40 }),
     prisma.notification.count({ where: { userId: me.id, readAt: null } }),
