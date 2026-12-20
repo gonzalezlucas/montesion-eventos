@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Wine, Truck, BarChart3, History, Package, Plus, Pencil, Trash2, AlertTriangle, ClipboardEdit, ArrowRightLeft, Undo2, ChevronDown, ChevronRight,
+  Wine, Truck, BarChart3, History, Package, Plus, Pencil, Trash2, AlertTriangle, ClipboardEdit, ArrowRightLeft, Undo2, ChevronDown, ChevronRight, Camera,
 } from "lucide-react";
 import { api, fDate, fDateTime } from "@/lib/client";
+import { InvoiceImport } from "./InvoiceImport";
 import { Empty, Field, Modal, Spinner, Stat, useToast, cx, confirmDialog } from "@/components/ui";
 import {
   CATEGORY_SUGGESTIONS, OP_LABEL, UNIT_SUGGESTIONS, WAREHOUSE_LABEL, fMoney, fQty, missingInSalon, needsPurchase, parseQty, round2,
@@ -268,6 +269,7 @@ function PurchaseTab({ products, reload, onDone }: { products: ProductVM[]; relo
   const [cost, setCost] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const [fromInvoice, setFromInvoice] = useState(false);
   const lines = products
     .map((p) => ({ p, q: parseQty(qty[p.id]) ?? 0, c: cost[p.id] !== undefined ? parseQty(cost[p.id]) : p.unitCost }))
     .filter((l) => l.q > 0);
@@ -287,11 +289,16 @@ function PurchaseTab({ products, reload, onDone }: { products: ProductVM[]; relo
       setBusy(false);
     }
   };
+  if (fromInvoice)
+    return <InvoiceImport products={products} onCancel={() => setFromInvoice(false)} onDone={async () => { await reload(); onDone(); }} />;
   return (
     <section className="card overflow-hidden">
-      <div className="border-b border-line p-5">
-        <h2 className="text-2xl font-semibold">Ingreso de mercadería al Rancho</h2>
-        <p className="text-muted">Cargá lo que llegó. Si cambió el precio, corregí el costo unitario: se actualiza en el producto y se usa para calcular el consumo de los próximos eventos.</p>
+      <div className="flex flex-wrap items-start gap-3 border-b border-line p-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-2xl font-semibold">Ingreso de mercadería al Rancho</h2>
+          <p className="text-muted">Cargá lo que llegó. Si cambió el precio, corregí el costo unitario: se actualiza en el producto y se usa para calcular el consumo de los próximos eventos.</p>
+        </div>
+        <button className="btn-gold" onClick={() => setFromInvoice(true)}><Camera className="size-4" /> Cargar desde la factura</button>
       </div>
       <div className="overflow-x-auto">
         <table className="table-base">
