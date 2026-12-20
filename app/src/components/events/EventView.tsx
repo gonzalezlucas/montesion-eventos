@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Info, Users, LayoutGrid, Salad, Briefcase, ClipboardCheck, FileUp, Share2, History, FileDown, Pencil, ArrowLeft, CalendarClock, Wine,
+  Info, Users, LayoutGrid, Salad, Briefcase, ClipboardCheck, FileUp, Share2, History, FileDown, Pencil, ArrowLeft, CalendarClock, Wine, Receipt,
 } from "lucide-react";
 import { EVENT_STATUS, LIST_STATUS } from "@/lib/labels";
 import { StatusBadge, cx } from "@/components/ui";
@@ -17,6 +17,7 @@ import { ImportTab } from "./ImportTab";
 import { HistoryTab } from "./HistoryTab";
 import { ReportsTab } from "./ReportsTab";
 import { DietsTab } from "./DietsTab";
+import { ExpensesTab } from "./ExpensesTab";
 import { ScheduleBoard } from "@/components/schedule/ScheduleBoard";
 import { EventStockBoard } from "@/components/stock/EventStockBoard";
 
@@ -30,6 +31,7 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
     ["proveedores", "Extras y proveedores", Briefcase],
     ["cronograma", "Cronograma", CalendarClock],
     ["bebidas", "Bebidas", Wine],
+    ["gastos", "Gastos", Receipt],
     ["asistencia", "Control de asistencia", ClipboardCheck],
     ["importar", "Importar invitados", FileUp],
     ["compartir", "Compartir formulario", Share2],
@@ -111,6 +113,7 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
             <EventStockBoard eventId={event.id} mode="admin" />
           </div>
         )}
+        {tab === "gastos" && <ExpensesTab event={event} />}
         {tab === "importar" && <ImportTab event={event} onChange={refresh} />}
         {tab === "compartir" && <ShareTab event={event} onChange={refresh} />}
         {tab === "informes" && <ReportsTab event={event} counts={counts} />}
