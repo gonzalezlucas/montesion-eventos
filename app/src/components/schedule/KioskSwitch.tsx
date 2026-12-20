@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { Users, CalendarClock } from "lucide-react";
+import { Users, CalendarClock, Wine } from "lucide-react";
 import { cx } from "@/lib/cx";
 
-/** Selector Invitados / Cronograma de la pantalla de recepción. */
-export function KioskSwitch({ eventId, active }: { eventId: string; active: "guests" | "schedule" }) {
+/** Selector Invitados / Cronograma / Bebidas de la pantalla de recepción. */
+export function KioskSwitch({ eventId, active }: { eventId: string; active: "guests" | "schedule" | "stock" }) {
   const items = [
     ["guests", "Invitados", Users, `/asistencia/${eventId}`],
     ["schedule", "Cronograma", CalendarClock, `/asistencia/${eventId}/cronograma`],
+    ["stock", "Bebidas", Wine, `/asistencia/${eventId}/bebidas`],
   ] as const;
   return (
     <nav className="flex rounded-xl bg-cream p-1 ring-1 ring-line" aria-label="Sección">

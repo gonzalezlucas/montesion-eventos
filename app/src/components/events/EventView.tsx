@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Info, Users, LayoutGrid, Salad, Briefcase, ClipboardCheck, FileUp, Share2, History, FileDown, Pencil, ArrowLeft, CalendarClock,
+  Info, Users, LayoutGrid, Salad, Briefcase, ClipboardCheck, FileUp, Share2, History, FileDown, Pencil, ArrowLeft, CalendarClock, Wine,
 } from "lucide-react";
 import { EVENT_STATUS, LIST_STATUS } from "@/lib/labels";
 import { StatusBadge, cx } from "@/components/ui";
@@ -18,6 +18,7 @@ import { HistoryTab } from "./HistoryTab";
 import { ReportsTab } from "./ReportsTab";
 import { DietsTab } from "./DietsTab";
 import { ScheduleBoard } from "@/components/schedule/ScheduleBoard";
+import { EventStockBoard } from "@/components/stock/EventStockBoard";
 
 export function EventView({ event, counts, tab }: { event: EventVM; counts: Counts; tab: string }) {
   const router = useRouter();
@@ -28,6 +29,7 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
     ["alimentacion", "Alimentación especial", Salad],
     ["proveedores", "Extras y proveedores", Briefcase],
     ["cronograma", "Cronograma", CalendarClock],
+    ["bebidas", "Bebidas", Wine],
     ["asistencia", "Control de asistencia", ClipboardCheck],
     ["importar", "Importar invitados", FileUp],
     ["compartir", "Compartir formulario", Share2],
@@ -100,6 +102,14 @@ export function EventView({ event, counts, tab }: { event: EventVM; counts: Coun
         )}
         {tab === "cronograma" && (
           <ScheduleBoard eventId={event.id} mode="admin" canImport contacts={[{ name: event.contactName, phone: event.contactPhone }, ...event.extraContacts]} disabled={event.status === "CANCELLED"} />
+        )}
+        {tab === "bebidas" && (
+          <div className="grid gap-3">
+            <div className="flex justify-end">
+              <Link href={`/asistencia/${event.id}/bebidas`} className="btn-outline btn-sm"><Wine className="size-4" /> Abrir en la tablet</Link>
+            </div>
+            <EventStockBoard eventId={event.id} mode="admin" />
+          </div>
         )}
         {tab === "importar" && <ImportTab event={event} onChange={refresh} />}
         {tab === "compartir" && <ShareTab event={event} onChange={refresh} />}
