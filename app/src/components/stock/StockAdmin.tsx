@@ -62,7 +62,7 @@ export function StockAdmin({ tab }: { tab: string }) {
         <ProductsTab products={products} setProducts={setProducts} />
       ) : !activeProducts.length && active !== "movimientos" && active !== "consumo" ? (
         <div className="card">
-          <Empty icon={<Wine className="size-10" />} title="Todavía no hay productos" text="Empezá cargando las bebidas, con su costo, el stock completo del salón y lo que hay hoy en cada depósito."
+          <Empty icon={<Wine className="size-10" />} title="Todavía no hay productos" text="Empezá cargando las bebidas, con su costo, el objetivo del salón y lo que hay hoy en cada depósito."
             action={<button className="btn-gold" onClick={() => go("productos")}><Plus className="size-4" /> Cargar productos</button>} />
         </div>
       ) : active === "stock" ? (
@@ -118,10 +118,8 @@ function StockTab({ products, reload }: { products: ProductVM[]; reload: () => P
             <thead>
               <tr>
                 <th>Producto</th>
-                <th className="text-right">Salón</th>
-                <th className="text-right">Completo</th>
-                <th className="text-right">Rancho</th>
-                <th className="text-right">Mínimo</th>
+                <th className="text-right">Salón <span className="font-normal normal-case">(hay / objetivo)</span></th>
+                <th className="text-right">Rancho <span className="font-normal normal-case">(hay / mínimo)</span></th>
                 <th className="text-right">Total</th>
                 <th className="text-right">Valor</th>
               </tr>
@@ -136,12 +134,14 @@ function StockTab({ products, reload }: { products: ProductVM[]; reload: () => P
                       <div className="text-xs text-muted">{[p.category, p.unit].filter(Boolean).join(" · ")}</div>
                     </td>
                     <td className="text-right tabular-nums">
-                      {fQty(p.stockSalon)}
-                      {miss > 0 && <div className="text-xs text-warn">faltan {fQty(miss)}</div>}
+                      <span className="font-medium">{fQty(p.stockSalon)}</span> <span className="text-muted">/ {fQty(p.salonTarget)}</span>
+                      <div className={cx("text-xs", miss > 0 ? "text-warn" : "text-ok")}>{miss > 0 ? `faltan ${fQty(miss)}` : "listo"}</div>
                     </td>
-                    <td className="text-right text-muted tabular-nums">{fQty(p.salonTarget)}</td>
-                    <td className={cx("text-right tabular-nums", needsPurchase(p) && "font-semibold text-warn")}>{fQty(p.stockRancho)}</td>
-                    <td className="text-right text-muted tabular-nums">{p.ranchoMin ? fQty(p.ranchoMin) : "–"}</td>
+                    <td className="text-right tabular-nums">
+                      <span className={cx("font-medium", needsPurchase(p) && "text-warn")}>{fQty(p.stockRancho)}</span>
+                      {p.ranchoMin > 0 && <span className="text-muted"> / {fQty(p.ranchoMin)}</span>}
+                      {needsPurchase(p) && <div className="text-xs text-warn">comprar</div>}
+                    </td>
                     <td className="text-right font-medium tabular-nums">{fQty(round2(p.stockSalon + p.stockRancho))}</td>
                     <td className="text-right tabular-nums">{fMoney((p.stockSalon + p.stockRancho) * (p.unitCost ?? 0))}</td>
                   </tr>
@@ -241,12 +241,12 @@ function TransferModal({ open, onClose, products, reload }: { open: boolean; onC
       footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-gold" onClick={save} disabled={busy}>{busy && <Spinner />} Registrar pase</button></>}>
       <p className="mb-4 text-sm text-muted">Para un pase fuera de un evento. Los pases antes y después de cada evento se hacen desde la solapa «Bebidas» del evento o desde la tablet.</p>
       <table className="table-base">
-        <thead><tr><th>Producto</th><th className="text-right">Salón</th><th className="text-right">Rancho</th><th className="text-center">Pasar</th></tr></thead>
+        <thead><tr><th>Producto</th><th className="text-right">Salón / objetivo</th><th className="text-right">Rancho</th><th className="text-center">Pasar</th></tr></thead>
         <tbody>
           {products.map((p) => (
             <tr key={p.id}>
               <td className="font-medium">{p.name}</td>
-              <td className="text-right tabular-nums">{fQty(p.stockSalon)} / {fQty(p.salonTarget)}</td>
+              <td className="text-right tabular-nums">{fQty(p.stockSalon)} <span className="text-muted">/ {fQty(p.salonTarget)}</span></td>
               <td className="text-right tabular-nums">{fQty(p.stockRancho)}</td>
               <td className="text-center">
                 <input className={cx("input mx-auto min-h-9 w-24 text-center tabular-nums", (parseQty(vals[p.id]) ?? 0) > p.stockRancho && "border-bad")} inputMode="decimal"
@@ -543,7 +543,7 @@ function ProductsTab({ products, setProducts }: { products: ProductVM[]; setProd
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4">
         <div>
           <h2 className="text-2xl font-semibold">Productos</h2>
-          <p className="text-sm text-muted">El «stock completo del salón» es la cantidad con la que tiene que arrancar cada evento.</p>
+          <p className="text-sm text-muted">El «objetivo del salón» es la cantidad con la que tiene que arrancar cada evento. Por debajo del «mínimo del rancho», avisa que hay que comprar.</p>
         </div>
         <button className="btn-gold" onClick={() => setD({ ...emptyDraft })}><Plus className="size-4" /> Agregar producto</button>
       </div>
@@ -552,7 +552,7 @@ function ProductsTab({ products, setProducts }: { products: ProductVM[]; setProd
       ) : (
         <div className="overflow-x-auto">
           <table className="table-base">
-            <thead><tr><th>Producto</th><th>Unidad</th><th className="text-right">Costo</th><th className="text-right">Completo salón</th><th className="text-right">Mínimo rancho</th><th /></tr></thead>
+            <thead><tr><th>Producto</th><th>Unidad</th><th className="text-right">Costo</th><th className="text-right">Objetivo salón</th><th className="text-right">Mínimo rancho</th><th /></tr></thead>
             <tbody>
               {products.map((p) => (
                 <tr key={p.id} className={cx(!p.active && "opacity-50")}>
@@ -595,7 +595,7 @@ function ProductsTab({ products, setProducts }: { products: ProductVM[]; setProd
               <datalist id="stock-units">{UNIT_SUGGESTIONS.map((c) => <option key={c} value={c} />)}</datalist>
             </Field>
             <Field label="Costo por unidad ($)"><input className="input" inputMode="decimal" value={d.unitCost} onChange={set("unitCost")} placeholder="0" /></Field>
-            <Field label="Stock completo del salón" hint="Con cuánto tiene que arrancar cada evento."><input className="input" inputMode="decimal" value={d.salonTarget} onChange={set("salonTarget")} placeholder="0" /></Field>
+            <Field label="Objetivo del salón" hint="Con cuánto tiene que arrancar cada evento."><input className="input" inputMode="decimal" value={d.salonTarget} onChange={set("salonTarget")} placeholder="0" /></Field>
             <Field label="Mínimo en el rancho" hint="Por debajo de esto, avisa que hay que comprar. 0 = sin aviso." className="sm:col-span-2"><input className="input" inputMode="decimal" value={d.ranchoMin} onChange={set("ranchoMin")} placeholder="0" /></Field>
             {!d.id && (
               <>

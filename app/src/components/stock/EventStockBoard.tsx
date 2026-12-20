@@ -120,7 +120,7 @@ function PrepStep({ s, eventId, reload, disabled }: { s: EventStockState; eventI
           <PackageCheck className="size-10 shrink-0 text-ok" />
           <div>
             <h2 className="text-2xl font-semibold">El salón está completo</h2>
-            <p className="text-muted">Todos los productos están en su stock completo. No hace falta pasar nada desde el Rancho.</p>
+            <p className="text-muted">Todos los productos llegaron a su objetivo. No hace falta pasar nada desde el Rancho.</p>
           </div>
         </div>
       ) : (
@@ -141,7 +141,7 @@ function PrepStep({ s, eventId, reload, disabled }: { s: EventStockState; eventI
                       <div className="min-w-44 flex-1">
                         <div className="text-lg font-medium">{p.name}</div>
                         <div className="text-sm text-muted">
-                          Salón {fQty(p.stockSalon)} de {fQty(p.salonTarget)} · faltan <b className="text-ink">{fQty(missingInSalon(p))}</b> {p.unit}
+                          Salón {fQty(p.stockSalon)} / objetivo {fQty(p.salonTarget)} · faltan <b className="text-ink">{fQty(missingInSalon(p))}</b> {p.unit}
                         </div>
                         <div className={cx("text-sm", short ? "text-warn" : "text-muted")}>
                           Rancho: {fQty(p.stockRancho)} {p.unit}{short && " · no alcanza para completar"}
@@ -209,7 +209,7 @@ function PreCount({ s, eventId, reload, disabled, onDone }: { s: EventStockState
                   <div className="min-w-44 flex-1">
                     <div className="text-lg font-medium">{p.name}</div>
                     <div className="text-sm text-muted">
-                      Según el sistema: {fQty(p.stockSalon)} {p.unit} · completo: {fQty(p.salonTarget)}
+                      Según el sistema: {fQty(p.stockSalon)} {p.unit} · objetivo: {fQty(p.salonTarget)}
                       {c != null && c !== p.stockSalon && <b className={cx("ml-2", c < p.stockSalon ? "text-warn" : "text-ok")}>{c < p.stockSalon ? `faltan ${fQty(p.stockSalon - c)}` : `sobran ${fQty(c - p.stockSalon)}`}</b>}
                     </div>
                   </div>
@@ -276,7 +276,7 @@ function CloseStep({ s, eventId, reload, disabled, mode }: { s: EventStockState;
   };
 
   if (!products.length)
-    return <div className="card"><Empty icon={<Wine className="size-10" />} title="No hay productos en el salón" text="Definí el stock completo del salón de cada producto en Stock de bebidas." /></div>;
+    return <div className="card"><Empty icon={<Wine className="size-10" />} title="No hay productos en el salón" text="Definí el objetivo del salón de cada producto en Stock de bebidas." /></div>;
 
   return (
     <section className="card overflow-hidden">
@@ -297,7 +297,7 @@ function CloseStep({ s, eventId, reload, disabled, mode }: { s: EventStockState;
                 <div key={p.id} className="grid grid-cols-1 items-center gap-x-4 gap-y-2 px-5 py-3 md:grid-cols-[1fr_auto_6rem_10rem]">
                   <div>
                     <div className="text-lg font-medium">{p.name}</div>
-                    <div className="text-sm text-muted">Debería haber {fQty(p.stockSalon)} {p.unit} · completo: {fQty(p.salonTarget)}</div>
+                    <div className="text-sm text-muted">Debería haber {fQty(p.stockSalon)} {p.unit} · objetivo: {fQty(p.salonTarget)}</div>
                   </div>
                   <QtyInput big label={`${p.name}, cuántos quedan`} placeholder="?" value={counted[p.id] ?? ""} invalid={tried && c == null}
                     onChange={(x) => { setCounted((q) => ({ ...q, [p.id]: x })); setRestock((q) => { const next = { ...q }; delete next[p.id]; return next; }); }} disabled={disabled} />
