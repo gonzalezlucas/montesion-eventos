@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Home, CalendarDays, PartyPopper, ClipboardCheck, Users, BarChart3, Settings, Bell, Menu, X, LogOut, KeyRound, ChevronsLeft, ChevronsRight,
+  Home, CalendarDays, PartyPopper, Wine, ClipboardCheck, Users, BarChart3, Settings, Bell, Menu, X, LogOut, KeyRound, ChevronsLeft, ChevronsRight,
 } from "lucide-react";
 import { api, fDateTime } from "@/lib/client";
 import { cx, ToastProvider } from "./ui";
@@ -18,6 +18,7 @@ const NAV = [
   { href: "/calendario", label: "Calendario", icon: CalendarDays, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/eventos", label: "Eventos", icon: PartyPopper, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/asistencia", label: "Asistencia / Cronograma", icon: ClipboardCheck, roles: ["ADMIN", "ORGANIZER", "RECEPTION"] },
+  { href: "/stock", label: "Stock de bebidas", icon: Wine, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/usuarios", label: "Usuarios", icon: Users, roles: ["ADMIN"] },
   { href: "/estadisticas", label: "Estadísticas", icon: BarChart3, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/configuracion", label: "Configuración", icon: Settings, roles: ["ADMIN"] },

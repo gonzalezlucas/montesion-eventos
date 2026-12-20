@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardCheck, Users, CalendarClock } from "lucide-react";
+import { ClipboardCheck, Users, CalendarClock, Wine } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePageUser } from "@/lib/auth";
 import { fmt, fmtDate, startOfTodayUtc } from "@/lib/tz";
@@ -25,7 +25,7 @@ export default async function AttendanceIndex() {
     <div className="grid gap-5">
       <div>
         <h1 className="text-4xl font-semibold">Control de asistencia / Cronograma</h1>
-        <p className="text-muted">Elegí el evento y después si querés ver los invitados o el cronograma.</p>
+        <p className="text-muted">Elegí el evento y después si querés ver los invitados, el cronograma o las bebidas.</p>
       </div>
       {events.length === 0 ? (
         <div className="card"><Empty icon={<ClipboardCheck className="size-10" />} title="No hay eventos próximos" text="Se muestran los eventos programados de ayer a los próximos 15 días." /></div>
@@ -54,6 +54,10 @@ export default async function AttendanceIndex() {
                   <Link href={`/asistencia/${e.id}/cronograma`} className="flex min-h-16 items-center gap-3 rounded-2xl bg-gold px-4 text-white transition hover:opacity-90 active:scale-[0.98]">
                     <CalendarClock className="size-6 shrink-0" />
                     <span className="min-w-0"><span className="block font-medium">Cronograma</span><span className="block truncate text-xs opacity-85">{e._count.scheduleItems ? `${e._count.scheduleItems} momentos` : "Sin cargar"}</span></span>
+                  </Link>
+                  <Link href={`/asistencia/${e.id}/bebidas`} className="col-span-2 flex min-h-12 items-center gap-3 rounded-2xl bg-surface px-4 text-ink ring-1 ring-line transition hover:bg-sand active:scale-[0.98]">
+                    <Wine className="size-6 shrink-0 text-gold" />
+                    <span className="font-medium">Bebidas</span><span className="truncate text-sm text-muted">Completar el salón · cierre del evento</span>
                   </Link>
                 </div>
               </div>

@@ -73,6 +73,7 @@ model User {
   vendorCheckIn Vendor[]        @relation("VendorCheckedInBy")
   attendanceLog AttendanceLog[]
   importBatches ImportBatch[]
+  stockOperations StockOperation[]
 
   @@map("users")
 }
@@ -142,6 +143,7 @@ model Event {
   notifications   Notification[]
   auditLogs       AuditLog[]
   scheduleItems   ScheduleItem[]
+  stockOperations StockOperation[]
 
   @@index([startsAt])
   @@index([status])
@@ -352,4 +354,86 @@ model Setting {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("settings")
+}
+
+// --- Stock de bebidas ---
+// Dos depósitos: el Salón (lo que se usa en el evento) y el Rancho (donde se descarga la mercadería).
+// El stock de cada producto se guarda en el propio producto y cada cambio queda como movimiento
+// dentro de una operación (ingreso, pase al salón, cierre de evento o ajuste), que se puede anular.
+
+enum Warehouse {
+  SALON
+  RANCHO
+}
+
+enum StockOpType {
+  PURCHASE // Ingreso de mercadería al Rancho
+  PREP // Pase Rancho → Salón antes del evento
+  CLOSE // Conteo del Salón al finalizar el evento + reposición desde el Rancho
+  TRANSFER // Pase Rancho → Salón suelto (sin evento)
+  ADJUST // Corrección de inventario
+}
+
+enum StockReason {
+  PURCHASE
+  TRANSFER
+  CONSUMPTION
+  ADJUST
+}
+
+model Product {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  category    String?
+  unit        String   @default("unidad")
+  unitCost    Decimal  @default(0) @map("unit_cost") @db.Decimal(14, 2)
+  salonTarget Decimal  @default(0) @map("salon_target") @db.Decimal(12, 2) // nivel "completo" del Salón
+  ranchoMin   Decimal  @default(0) @map("rancho_min") @db.Decimal(12, 2) // por debajo, hay que comprar
+  stockSalon  Decimal  @default(0) @map("stock_salon") @db.Decimal(12, 2)
+  stockRancho Decimal  @default(0) @map("stock_rancho") @db.Decimal(12, 2)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  movements StockMovement[]
+
+  @@index([active, name])
+  @@map("products")
+}
+
+model StockOperation {
+  id        String      @id @default(uuid()) @db.Uuid
+  type      StockOpType
+  eventId   String?     @map("event_id") @db.Uuid
+  event     Event?      @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  userId    String?     @map("user_id") @db.Uuid
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  actor     String
+  notes     String?
+  voidedAt  DateTime?   @map("voided_at")
+  voidedBy  String?     @map("voided_by")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  movements StockMovement[]
+
+  @@index([eventId, type])
+  @@index([createdAt])
+  @@map("stock_operations")
+}
+
+model StockMovement {
+  id          String         @id @default(uuid()) @db.Uuid
+  operationId String         @map("operation_id") @db.Uuid
+  operation   StockOperation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+  productId   String         @map("product_id") @db.Uuid
+  product     Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouse   Warehouse
+  reason      StockReason
+  delta       Decimal        @db.Decimal(12, 2) // positivo entra, negativo sale
+  unitCost    Decimal        @default(0) @map("unit_cost") @db.Decimal(14, 2) // costo al momento del movimiento
+  counted     Decimal?       @db.Decimal(12, 2) // en cierres y ajustes: lo que se contó
+
+  @@index([operationId])
+  @@index([productId])
+  @@map("stock_movements")
 }
