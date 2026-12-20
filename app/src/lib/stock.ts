@@ -34,7 +34,21 @@ export type OperationVM = {
   voidedAt: string | null;
   voidedBy: string | null;
   movements: MovementVM[];
+  /** Nombre claro de la operación y verbo para quién la hizo ("Contó: Juan"). */
+  label: string;
+  verb: string;
 };
+
+/** Nombre y verbo de cada operación según su tipo y momento. */
+export function describeOp(type: OperationVM["type"], hasEvent: boolean, afterClose: boolean) {
+  switch (type) {
+    case "PURCHASE": return { label: "Ingreso de mercadería", verb: "Cargó" };
+    case "PREP": return afterClose ? { label: "Reposición del salón", verb: "Repuso" } : { label: "Pase al salón antes del evento", verb: "Pasó" };
+    case "CLOSE": return { label: "Conteo final del evento", verb: "Contó" };
+    case "TRANSFER": return { label: "Pase al salón", verb: "Pasó" };
+    case "ADJUST": return hasEvent ? { label: "Conteo del salón antes del evento", verb: "Contó" } : { label: "Ajuste de inventario", verb: "Ajustó" };
+  }
+}
 
 /** Consumo de un producto en un evento (cierre). */
 export type ConsumptionLine = {
@@ -59,8 +73,8 @@ export type EventStockState = {
 
 export const OP_LABEL: Record<OperationVM["type"], string> = {
   PURCHASE: "Ingreso de mercadería",
-  PREP: "Pase al salón (evento)",
-  CLOSE: "Cierre del evento",
+  PREP: "Pase al salón / reposición (evento)",
+  CLOSE: "Conteo final del evento",
   TRANSFER: "Pase al salón",
   ADJUST: "Ajuste de inventario",
 };

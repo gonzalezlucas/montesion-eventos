@@ -352,7 +352,7 @@ function CloseSummary({ s, eventId, reload, mode, disabled, askRestock, onAsked 
           <CheckCircle2 className="size-9 shrink-0 text-ok" />
           <div className="min-w-0 flex-1">
             <h2 className="text-2xl font-semibold">Consumo del evento</h2>
-            <p className="text-muted">Conteo final cargado por {c.actor} el {fDateTime(c.createdAt)}.</p>
+            <p className="text-muted">Contó: <b className="font-medium text-ink">{c.actor}</b> · {fDateTime(c.createdAt)}</p>
           </div>
           {c.total != null && (
             <div className="rounded-xl bg-gold-soft px-4 py-2 text-right">
@@ -397,7 +397,7 @@ function CloseSummary({ s, eventId, reload, mode, disabled, askRestock, onAsked 
           {anyRancho && <button className="btn-gold min-h-12" onClick={() => setRestocking(true)} disabled={disabled}><ArrowRightLeft className="size-4" /> Reponer ahora</button>}
         </div>
       ))}
-      <History title="Pases de este evento" ops={s.preps.filter((o) => o.type === "PREP" && o.createdAt > c.createdAt)} canVoid={s.canVoid} reload={reload} />
+      <History title="Reposiciones de este evento" ops={s.preps.filter((o) => o.type === "PREP" && o.createdAt > c.createdAt)} canVoid={s.canVoid} reload={reload} />
       {s.canVoid && (
         <div className="flex flex-wrap justify-end gap-2">
           {mode === "admin" && <Link href="/stock?tab=consumo" className="btn-outline btn-sm">Ver consumo de todos los eventos</Link>}
@@ -441,15 +441,14 @@ function History({ title, ops, canVoid, reload }: { title: string; ops: EventSto
         {ops.map((o) => (
           <li key={o.id} className={cx("rounded-xl border border-line p-3", o.voidedAt && "opacity-60")}>
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-medium">{fDateTime(o.createdAt)}</span>
-              <span className="text-muted">· {o.actor}</span>
+              <span className="font-medium">{o.label}</span>
+              <span className="text-muted">· {o.verb}: <b className="font-medium text-ink">{o.actor}</b> · {fDateTime(o.createdAt)}</span>
               {o.voidedAt && <span className="badge bg-bad-soft text-bad">Anulado por {o.voidedBy}</span>}
               {canVoid && !o.voidedAt && (
                 <span className="ml-auto"><VoidButton opId={o.id} label="Anular" reload={reload} question={o.type === "ADJUST" ? "Se va a anular este conteo: el salón vuelve a las cantidades anteriores. ¿Continuar?" : "Se va a anular este pase: las cantidades vuelven del Salón al Rancho. ¿Continuar?"} /></span>
               )}
             </div>
             <div className="mt-1 text-sm text-ink/80">
-              <span className="font-medium">{o.type === "ADJUST" ? "Conteo del salón: " : "Pase al salón: "}</span>
               {o.type === "ADJUST"
                 ? o.movements.map((m) => `${m.productName} ${fQty(m.counted)} (${m.delta > 0 ? "+" : ""}${fQty(m.delta)})`).join(" · ")
                 : o.movements.filter((m) => m.warehouse === "SALON").map((m) => `${m.productName}: ${fQty(m.delta)}`).join(" · ")}

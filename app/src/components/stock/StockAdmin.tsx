@@ -446,7 +446,7 @@ function MovementsTab({ reload }: { reload: () => Promise<void> }) {
   }, [type, toast]);
   useEffect(() => { load(); }, [load]);
   const voidOp = async (o: OperationVM) => {
-    if (!confirmDialog(`Se va a anular «${OP_LABEL[o.type]}» del ${fDateTime(o.createdAt)}. Las cantidades vuelven a como estaban. ¿Continuar?`)) return;
+    if (!confirmDialog(`Se va a anular «${o.label}» del ${fDateTime(o.createdAt)}. Las cantidades vuelven a como estaban. ¿Continuar?`)) return;
     try {
       await api(`/api/stock/operations/${o.id}/void`, { body: {} });
       toast("ok", "Operación anulada.");
@@ -474,13 +474,13 @@ function MovementsTab({ reload }: { reload: () => Promise<void> }) {
           {ops.map((o) => (
             <li key={o.id} className={cx("px-4 py-3", o.voidedAt && "opacity-55")}>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{OP_LABEL[o.type]}</span>
+                <span className="font-medium">{o.label}</span>
                 {o.event && <Link href={`/eventos/${o.event.id}?tab=bebidas`} className="text-sm text-gold hover:underline">{o.event.title}</Link>}
                 {o.voidedAt && <span className="badge bg-bad-soft text-bad">Anulado por {o.voidedBy}</span>}
-                <span className="ml-auto text-sm text-muted">{fDateTime(o.createdAt)} · {o.actor}</span>
+                <span className="ml-auto text-sm"><b className="font-medium">{o.verb}: {o.actor}</b> <span className="text-muted">· {fDateTime(o.createdAt)}</span></span>
                 {!o.voidedAt && <button className="btn-ghost btn-sm text-bad" onClick={() => voidOp(o)} title="Anular"><Undo2 className="size-4" /></button>}
               </div>
-              {o.notes && <div className="text-sm text-muted italic">{o.notes}</div>}
+              {o.notes && o.notes !== o.label && <div className="text-sm text-muted italic">{o.notes}</div>}
               <div className="mt-1 text-sm text-ink/80">{describe(o)}</div>
             </li>
           ))}
@@ -497,11 +497,18 @@ function describe(o: OperationVM) {
       return o.movements.map((m) => `${m.productName} ${sign(m.delta)}`).join(" · ");
     case "PREP":
     case "TRANSFER":
-      return o.movements.filter((m) => m.warehouse === "SALON").map((m) => `${m.productName} ${fQty(m.delta)}`).join(" · ");
-    case "CLOSE":
-      return o.movements.filter((m) => m.reason === "CONSUMPTION" && m.delta !== 0).map((m) => `${m.productName}: consumo ${fQty(-m.delta)}`).join(" · ") || "Sin consumo";
+      return o.movements.filter((m) => m.warehouse === "SALON").map((m) => `${m.productName}: ${fQty(m.delta)} del Rancho al Salón`).join(" · ");
+    case "CLOSE": {
+      const restock = new Map(o.movements.filter((m) => m.reason === "TRANSFER" && m.warehouse === "SALON").map((m) => [m.productId, m.delta]));
+      return o.movements.filter((m) => m.reason === "CONSUMPTION").map((m) => {
+        const r = restock.get(m.productId);
+        return `${m.productName}: quedaron ${fQty(m.counted)}, consumo ${fQty(-m.delta)}${r ? `, repuso ${fQty(r)}` : ""}`;
+      }).join(" · ") || "Sin consumo";
+    }
     case "ADJUST":
-      return o.movements.map((m) => `${m.productName} (${WAREHOUSE_LABEL[m.warehouse]}) ${sign(m.delta)} → ${fQty(m.counted)}`).join(" · ");
+      return o.movements.map((m) => o.event
+        ? `${m.productName}: había ${fQty(round2((m.counted ?? 0) - m.delta))}, contó ${fQty(m.counted)} (${sign(m.delta)})`
+        : `${m.productName} (${WAREHOUSE_LABEL[m.warehouse]}) ${sign(m.delta)} → ${fQty(m.counted)}`).join(" · ");
   }
 }
 

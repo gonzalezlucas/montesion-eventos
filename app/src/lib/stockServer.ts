@@ -6,7 +6,7 @@ import { eventEnd } from "./events";
 import { fmt } from "./tz";
 import type { Prisma, Product, Warehouse, StockReason, StockOpType } from "@/generated/prisma/client";
 import { normText } from "./invoice";
-import { round2, fQty, type ProductVM, type OperationVM, type ConsumptionLine, type EventStockState } from "./stock";
+import { describeOp, round2, fQty, type ProductVM, type OperationVM, type ConsumptionLine, type EventStockState } from "./stock";
 
 type Tx = Prisma.TransactionClient;
 const n = (d: Prisma.Decimal | number | null | undefined) => (d == null ? 0 : Number(d));
@@ -35,8 +35,9 @@ const opInclude = {
 } satisfies Prisma.StockOperationInclude;
 type OpRow = Prisma.StockOperationGetPayload<{ include: typeof opInclude }>;
 
-export function operationVM(o: OpRow, costs: boolean): OperationVM {
+export function operationVM(o: OpRow, costs: boolean, afterClose = false): OperationVM {
   return {
+    ...describeOp(o.type, Boolean(o.eventId), afterClose),
     id: o.id, type: o.type, actor: o.actor, notes: o.notes,
     event: o.event ? { id: o.event.id, title: o.event.title, startsAt: o.event.startsAt.toISOString() } : null,
     createdAt: o.createdAt.toISOString(), voidedAt: o.voidedAt?.toISOString() ?? null, voidedBy: o.voidedBy,
@@ -52,7 +53,16 @@ export function operationVM(o: OpRow, costs: boolean): OperationVM {
 
 export async function listOperations(u: SessionUser, where: Prisma.StockOperationWhereInput, take = 100) {
   const rows = await prisma.stockOperation.findMany({ where, include: opInclude, orderBy: { createdAt: "desc" }, take });
-  return rows.map((o) => operationVM(o, seesCosts(u)));
+  // Un pase hecho después del conteo final del mismo evento es una reposición.
+  const eventIds = [...new Set(rows.filter((o) => o.type === "PREP" && o.eventId).map((o) => o.eventId!))];
+  const closes = eventIds.length
+    ? await prisma.stockOperation.findMany({ where: { eventId: { in: eventIds }, type: "CLOSE", voidedAt: null }, select: { eventId: true, createdAt: true } })
+    : [];
+  const closedAt = new Map(closes.map((c) => [c.eventId!, c.createdAt]));
+  return rows.map((o) => {
+    const c = o.eventId ? closedAt.get(o.eventId) : undefined;
+    return operationVM(o, seesCosts(u), o.type === "PREP" && c != null && o.createdAt > c);
+  });
 }
 
 /** Arma el detalle de consumo de un cierre a partir de sus movimientos. */
