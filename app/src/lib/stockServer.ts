@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "./db";
 import { HttpError, isManager, type SessionUser } from "./auth";
 import { notifyManagers } from "./notifications";
+import { eventEnd } from "./events";
 import { fmt } from "./tz";
 import type { Prisma, Product, Warehouse, StockReason, StockOpType } from "@/generated/prisma/client";
 import { normText } from "./invoice";
@@ -73,7 +74,7 @@ export function consumptionLines(op: OperationVM): ConsumptionLine[] {
 }
 
 export async function eventStockState(eventId: string, u: SessionUser): Promise<EventStockState> {
-  const e = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, title: true, startsAt: true, status: true } });
+  const e = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, title: true, startsAt: true, endsAt: true, status: true } });
   if (!e) throw new HttpError(404, "Evento no encontrado.");
   const [products, ops] = await Promise.all([
     listProducts(u),
@@ -83,7 +84,7 @@ export async function eventStockState(eventId: string, u: SessionUser): Promise<
   const lines = closeOp ? consumptionLines(closeOp) : [];
   const costs = seesCosts(u);
   return {
-    event: { id: e.id, title: e.title, startsAt: e.startsAt.toISOString(), status: e.status },
+    event: { id: e.id, title: e.title, startsAt: e.startsAt.toISOString(), endsAt: eventEnd(e).toISOString(), status: e.status },
     canSeeCosts: costs,
     canVoid: isManager(u),
     products,
