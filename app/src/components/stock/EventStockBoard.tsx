@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRightLeft, CheckCircle2, ClipboardList, PackageCheck, RotateCcw, Undo2, Wine, AlertTriangle } from "lucide-react";
 import { api, fDateTime } from "@/lib/client";
-import { Empty, Spinner, useToast, cx, confirmDialog } from "@/components/ui";
+import { Empty, Modal, Spinner, useToast, cx, confirmDialog } from "@/components/ui";
 import {
   fMoney, fQty, missingInSalon, parseQty, round2, suggestedTransfer,
   type EventStockState, type ProductVM,
@@ -65,12 +65,12 @@ export function EventStockBoard({ eventId, mode }: { eventId: string; mode: "adm
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-surface p-1.5 ring-1 ring-line">
         {([
           ["prep", "1. Antes del evento", "Contar y completar el salón", ArrowRightLeft],
-          ["close", "2. Al terminar", "Contar y reponer", ClipboardList],
+          ["close", "2. Al terminar", "Contar lo que quedó", ClipboardList],
         ] as const).map(([k, t, sub, Icon]) => (
           <button key={k} onClick={() => setStep(k)}
-            className={cx("flex min-h-16 items-center gap-3 rounded-xl px-4 text-left transition", step === k ? "bg-ink text-cream" : "text-ink/75 hover:bg-sand")}>
+            className={cx("flex min-h-14 items-center gap-2 rounded-xl px-3 text-left transition sm:min-h-16 sm:gap-3 sm:px-4", step === k ? "bg-ink text-cream" : "text-ink/75 hover:bg-sand")}>
             <Icon className="size-6 shrink-0" />
-            <span className="min-w-0"><span className="block font-medium">{t}</span><span className="block truncate text-sm opacity-75">{sub}</span></span>
+            <span className="min-w-0"><span className="block font-medium leading-tight">{t}</span><span className="hidden truncate text-sm opacity-75 sm:block">{sub}</span></span>
             {k === "close" && s.close && <CheckCircle2 className="ml-auto size-5 shrink-0 text-ok" />}
           </button>
         ))}
@@ -82,32 +82,10 @@ export function EventStockBoard({ eventId, mode }: { eventId: string; mode: "adm
 }
 
 function PrepStep({ s, eventId, reload, disabled }: { s: EventStockState; eventId: string; reload: () => Promise<unknown>; disabled: boolean }) {
-  const toast = useToast();
-  const [qty, setQty] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
   const [counting, setCounting] = useState(false);
   const missing = s.products.filter((p) => missingInSalon(p) > 0);
-  const value = (p: ProductVM) => qty[p.id] ?? fQty(suggestedTransfer(p)).replace(/\./g, "");
 
-  const confirm = async () => {
-    const lines = missing.map((p) => ({ productId: p.id, quantity: parseQty(value(p)) ?? 0 })).filter((l) => l.quantity > 0);
-    const over = missing.find((p) => (parseQty(value(p)) ?? 0) > p.stockRancho);
-    if (over) return toast("error", `En el Rancho hay ${fQty(over.stockRancho)} ${over.unit} de ${over.name}.`);
-    if (!lines.length) return toast("info", "No hay cantidades para pasar.");
-    setBusy(true);
-    try {
-      await api("/api/stock/operations", { body: { type: "PREP", eventId, lines } });
-      toast("ok", "Listo: el pase al salón quedó registrado.");
-      setQty({});
-      await reload();
-    } catch (e) {
-      toast("error", (e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (counting) return <PreCount s={s} eventId={eventId} reload={reload} disabled={disabled} onDone={() => { setCounting(false); setQty({}); }} />;
+  if (counting) return <PreCount s={s} eventId={eventId} reload={reload} disabled={disabled} onDone={() => setCounting(false)} />;
 
   return (
     <div className="grid gap-4">
@@ -125,45 +103,81 @@ function PrepStep({ s, eventId, reload, disabled }: { s: EventStockState; eventI
           </div>
         </div>
       ) : (
-        <section className="card overflow-hidden">
-          <div className="border-b border-line p-5">
-            <h2 className="text-2xl font-semibold">Pasar del Rancho al Salón</h2>
-            <p className="text-muted">Esto es lo que falta para que el salón quede completo. Revisá las cantidades que pasás y confirmá.</p>
-          </div>
-          <div className="divide-y divide-line">
-            {byCategory(missing).map(([cat, items]) => (
-              <div key={cat}>
-                <div className="bg-cream px-5 py-2 text-xs font-semibold tracking-wider text-muted uppercase">{cat}</div>
-                {items.map((p) => {
-                  const v = parseQty(value(p)) ?? 0;
-                  const short = p.stockRancho < missingInSalon(p);
-                  return (
-                    <div key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
-                      <div className="min-w-44 flex-1">
-                        <div className="text-lg font-medium">{p.name}</div>
-                        <div className="text-sm text-muted">
-                          Salón {fQty(p.stockSalon)} / objetivo {fQty(p.salonTarget)} · faltan <b className="text-ink">{fQty(missingInSalon(p))}</b> {p.unit}
-                        </div>
-                        <div className={cx("text-sm", short ? "text-warn" : "text-muted")}>
-                          Rancho: {fQty(p.stockRancho)} {p.unit}{short && " · no alcanza para completar"}
-                        </div>
-                      </div>
-                      <QtyInput big label={p.name} value={value(p)} onChange={(x) => setQty((q) => ({ ...q, [p.id]: x }))} invalid={v > p.stockRancho} disabled={disabled} />
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface p-4">
-            <button className="btn-gold min-h-14 px-6 text-base" onClick={confirm} disabled={busy || disabled}>
-              {busy ? <Spinner /> : <ArrowRightLeft className="size-5" />} Confirmar pase al salón
-            </button>
-          </div>
-        </section>
+        <TransferPanel s={s} eventId={eventId} reload={reload} disabled={disabled}
+          title="Pasar del Rancho al Salón" subtitle="Esto es lo que falta para que el salón quede completo. Revisá las cantidades que pasás y confirmá." />
       )}
       <History title="Conteos y pases de este evento" ops={s.preps} canVoid={s.canVoid} reload={reload} />
     </div>
+  );
+}
+
+/** Lista de lo que falta en el Salón para llegar al objetivo, con lo que se pasa desde el Rancho. */
+function TransferPanel({ s, eventId, reload, disabled, title, subtitle, onDone }: {
+  s: EventStockState; eventId: string; reload: () => Promise<unknown>; disabled: boolean; title: string; subtitle: string; onDone?: () => void;
+}) {
+  const toast = useToast();
+  const [qty, setQty] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const missing = s.products.filter((p) => missingInSalon(p) > 0);
+  const value = (p: ProductVM) => qty[p.id] ?? fQty(suggestedTransfer(p)).replace(/\./g, "");
+
+  const confirm = async () => {
+    const lines = missing.map((p) => ({ productId: p.id, quantity: parseQty(value(p)) ?? 0 })).filter((l) => l.quantity > 0);
+    const over = missing.find((p) => (parseQty(value(p)) ?? 0) > p.stockRancho);
+    if (over) return toast("error", `En el Rancho hay ${fQty(over.stockRancho)} ${over.unit} de ${over.name}.`);
+    if (!lines.length) return toast("info", "No hay cantidades para pasar.");
+    setBusy(true);
+    try {
+      await api("/api/stock/operations", { body: { type: "PREP", eventId, lines } });
+      toast("ok", "Listo: el pase al salón quedó registrado.");
+      setQty({});
+      await reload();
+      onDone?.();
+    } catch (e) {
+      toast("error", (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!missing.length) return null;
+  return (
+    <section className="card overflow-hidden">
+      <div className="border-b border-line p-5">
+        <h2 className="text-2xl font-semibold">{title}</h2>
+        <p className="text-muted">{subtitle}</p>
+      </div>
+      <div className="divide-y divide-line">
+        {byCategory(missing).map(([cat, items]) => (
+          <div key={cat}>
+            <div className="bg-cream px-5 py-2 text-xs font-semibold tracking-wider text-muted uppercase">{cat}</div>
+            {items.map((p) => {
+              const v = parseQty(value(p)) ?? 0;
+              const short = p.stockRancho < missingInSalon(p);
+              return (
+                <div key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                  <div className="min-w-44 flex-1">
+                    <div className="text-lg font-medium">{p.name}</div>
+                    <div className="text-sm text-muted">
+                      Salón {fQty(p.stockSalon)} / objetivo {fQty(p.salonTarget)} · faltan <b className="text-ink">{fQty(missingInSalon(p))}</b> {p.unit}
+                    </div>
+                    <div className={cx("text-sm", short ? "text-warn" : "text-muted")}>
+                      Rancho: {fQty(p.stockRancho)} {p.unit}{short && " · no alcanza para completar"}
+                    </div>
+                  </div>
+                  <QtyInput big label={p.name} value={value(p)} onChange={(x) => setQty((q) => ({ ...q, [p.id]: x }))} invalid={v > p.stockRancho} disabled={disabled} />
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface p-4">
+        <button className="btn-gold min-h-14 px-6 text-base" onClick={confirm} disabled={busy || disabled}>
+          {busy ? <Spinner /> : <ArrowRightLeft className="size-5" />} Confirmar pase al salón
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -235,20 +249,17 @@ function PreCount({ s, eventId, reload, disabled, onDone }: { s: EventStockState
 function CloseStep({ s, eventId, reload, disabled, mode }: { s: EventStockState; eventId: string; reload: () => Promise<unknown>; disabled: boolean; mode: "admin" | "kiosk" }) {
   const toast = useToast();
   const [counted, setCounted] = useState<Record<string, string>>({});
-  const [restock, setRestock] = useState<Record<string, string>>({});
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
-  // Sólo se cuentan los productos que forman parte del salón (con stock completo o con algo en el salón).
+  const [askRestock, setAskRestock] = useState(false);
+  // Sólo se cuentan los productos que forman parte del salón (con objetivo o con algo en el salón).
   const products = useMemo(() => s.products.filter((p) => p.salonTarget > 0 || p.stockSalon > 0), [s.products]);
 
-  if (s.close) return <CloseSummary s={s} reload={reload} mode={mode} />;
+  if (s.close) return <CloseSummary s={s} eventId={eventId} reload={reload} mode={mode} disabled={disabled} askRestock={askRestock} onAsked={() => setAskRestock(false)} />;
 
-  const autoRestock = (p: ProductVM, c: number) => round2(Math.max(0, Math.min(p.salonTarget - c, p.stockRancho)));
   const row = (p: ProductVM) => {
     const c = parseQty(counted[p.id]);
-    const consumed = c == null ? null : round2(p.stockSalon - c);
-    const r = restock[p.id] !== undefined ? parseQty(restock[p.id]) ?? 0 : c == null ? null : autoRestock(p, c);
-    return { c, consumed, r };
+    return { c, consumed: c == null ? null : round2(p.stockSalon - c) };
   };
   const pending = products.filter((p) => row(p).c == null);
   const totalCost = s.canSeeCosts ? products.reduce((a, p) => a + Math.max(0, row(p).consumed ?? 0) * (p.unitCost ?? 0), 0) : null;
@@ -256,19 +267,16 @@ function CloseStep({ s, eventId, reload, disabled, mode }: { s: EventStockState;
   const submit = async () => {
     setTried(true);
     if (pending.length) return toast("error", `Falta contar ${pending.length === 1 ? pending[0].name : `${pending.length} productos`}. Si no quedó nada, poné 0.`);
-    const lines = products.map((p) => {
-      const { c, r } = row(p);
-      return { productId: p.id, counted: c!, restock: r ?? 0 };
-    });
-    const over = products.find((p) => (row(p).r ?? 0) > p.stockRancho);
-    if (over) return toast("error", `En el Rancho hay ${fQty(over.stockRancho)} ${over.unit} de ${over.name}; no alcanza para esa reposición.`);
     const surplus = products.filter((p) => (row(p).consumed ?? 0) < 0);
     if (surplus.length && !confirmDialog(`Contaste más de lo que debería haber en: ${surplus.map((p) => p.name).join(", ")}. ¿Confirmás el conteo igual?`)) return;
     setBusy(true);
     try {
-      await api("/api/stock/operations", { body: { type: "CLOSE", eventId, lines } });
-      toast("ok", "Cierre registrado y salón repuesto.");
-      await reload();
+      await api("/api/stock/operations", { body: { type: "CLOSE", eventId, lines: products.map((p) => ({ productId: p.id, counted: row(p).c!, restock: 0 })) } });
+      const r = await reload();
+      // Si queda algo para reponer se pregunta en un cartel; si no, sólo se confirma.
+      const st = r as EventStockState | null;
+      if (st?.products.some((p) => missingInSalon(p) > 0 && p.stockRancho > 0)) setAskRestock(true);
+      else toast("ok", "Conteo final guardado.");
     } catch (e) {
       toast("error", (e as Error).message);
     } finally {
@@ -283,35 +291,28 @@ function CloseStep({ s, eventId, reload, disabled, mode }: { s: EventStockState;
     <section className="card overflow-hidden">
       <div className="border-b border-line p-5">
         <h2 className="text-2xl font-semibold">Contar lo que quedó en el Salón</h2>
-        <p className="text-muted">Contá cada producto en el salón y anotá cuánto quedó. La diferencia es el consumo del evento. Después se repone desde el Rancho para que el salón vuelva a quedar completo.</p>
+        <p className="text-muted">Contá cada producto en el salón y anotá cuánto quedó. La diferencia con lo que debería haber es el consumo del evento.</p>
       </div>
-      <div className="hidden grid-cols-[1fr_auto_6rem_10rem] items-center gap-4 border-b border-line bg-cream px-5 py-2 text-xs font-semibold tracking-wider text-muted uppercase md:grid">
-        <span>Producto</span><span className="w-[13.5rem] text-center">Quedan en el salón</span><span className="text-center">Consumo</span><span className="text-center">Reponer del Rancho</span>
+      <div className="hidden grid-cols-[1fr_auto_7rem] items-center gap-4 border-b border-line bg-cream px-5 py-2 text-xs font-semibold tracking-wider text-muted uppercase md:grid">
+        <span>Producto</span><span className="w-[13.5rem] text-center">Quedan en el salón</span><span className="text-center">Consumo</span>
       </div>
       <div className="divide-y divide-line">
         {byCategory(products).map(([cat, items]) => (
           <div key={cat}>
             <div className="bg-cream/60 px-5 py-2 text-xs font-semibold tracking-wider text-muted uppercase">{cat}</div>
             {items.map((p) => {
-              const { c, consumed, r } = row(p);
+              const { c, consumed } = row(p);
               return (
-                <div key={p.id} className="grid grid-cols-1 items-center gap-x-4 gap-y-2 px-5 py-3 md:grid-cols-[1fr_auto_6rem_10rem]">
-                  <div>
+                <div key={p.id} className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 px-5 py-3 md:grid-cols-[1fr_auto_7rem]">
+                  <div className="col-span-2 md:col-span-1">
                     <div className="text-lg font-medium">{p.name}</div>
-                    <div className="text-sm text-muted">Debería haber {fQty(p.stockSalon)} {p.unit} · objetivo: {fQty(p.salonTarget)}</div>
+                    <div className="text-sm text-muted">Debería haber {fQty(p.stockSalon)} {p.unit}</div>
                   </div>
                   <QtyInput big label={`${p.name}, cuántos quedan`} placeholder="?" value={counted[p.id] ?? ""} invalid={tried && c == null}
-                    onChange={(x) => { setCounted((q) => ({ ...q, [p.id]: x })); setRestock((q) => { const next = { ...q }; delete next[p.id]; return next; }); }} disabled={disabled} />
-                  <div className="text-center md:text-center">
-                    <span className="mr-2 text-sm text-muted md:hidden">Consumo:</span>
+                    onChange={(x) => setCounted((q) => ({ ...q, [p.id]: x }))} disabled={disabled} />
+                  <div className="text-right md:text-center">
+                    <span className="mr-2 text-sm text-muted md:hidden">Consumo</span>
                     <span className={cx("font-serif text-2xl font-semibold tabular-nums", consumed != null && consumed < 0 && "text-warn")}>{consumed == null ? "–" : fQty(consumed)}</span>
-                  </div>
-                  <div className="flex items-center gap-2 md:justify-center">
-                    <span className="text-sm text-muted md:hidden">Reponer:</span>
-                    <input className={cx("input min-h-11 w-20 text-center tabular-nums", (r ?? 0) > p.stockRancho && "border-bad")} inputMode="decimal"
-                      aria-label={`${p.name}, cuánto reponer`} value={restock[p.id] ?? (r == null ? "" : fQty(r).replace(/\./g, ""))} disabled={disabled || c == null}
-                      onChange={(e) => setRestock((q) => ({ ...q, [p.id]: e.target.value.replace(/[^\d.,]/g, "") }))} />
-                    <span className="text-xs text-muted">de {fQty(p.stockRancho)}</span>
                   </div>
                 </div>
               );
@@ -325,25 +326,33 @@ function CloseStep({ s, eventId, reload, disabled, mode }: { s: EventStockState;
           {totalCost != null && <> · Consumo estimado <b className="text-ink">{fMoney(totalCost)}</b></>}
         </div>
         <button className="btn-gold min-h-14 px-6 text-base" onClick={submit} disabled={busy || disabled}>
-          {busy ? <Spinner /> : <PackageCheck className="size-5" />} Cerrar y reponer el salón
+          {busy ? <Spinner /> : <ClipboardList className="size-5" />} Guardar conteo final
         </button>
       </div>
     </section>
   );
 }
 
-function CloseSummary({ s, reload, mode }: { s: EventStockState; reload: () => Promise<unknown>; mode: "admin" | "kiosk" }) {
+function CloseSummary({ s, eventId, reload, mode, disabled, askRestock, onAsked }: {
+  s: EventStockState; eventId: string; reload: () => Promise<unknown>; mode: "admin" | "kiosk"; disabled: boolean; askRestock: boolean; onAsked: () => void;
+}) {
   const c = s.close!;
-  const lines = c.lines.filter((l) => l.consumed !== 0 || l.restocked !== 0);
+  const [restocking, setRestocking] = useState(false);
+  const lines = c.lines.filter((l) => l.consumed !== 0);
   const short = s.products.filter((p) => missingInSalon(p) > 0);
+  const anyRancho = short.some((p) => p.stockRancho > 0);
   return (
     <div className="grid gap-4">
+      <Modal open={askRestock && short.length > 0 && anyRancho} onClose={onAsked} title="¿Reponés el salón ahora?"
+        footer={<><button className="btn-ghost min-h-12" onClick={onAsked}>Más tarde</button><button className="btn-gold min-h-12" onClick={() => { setRestocking(true); onAsked(); }}><ArrowRightLeft className="size-4" /> Sí, reponer ahora</button></>}>
+        <p className="text-ink/80">El conteo final quedó guardado. Quedaron <b>{short.length}</b> producto{short.length === 1 ? "" : "s"} por debajo del objetivo del salón. Podés pasarlos ahora desde el Rancho o hacerlo más tarde desde esta misma pantalla.</p>
+      </Modal>
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-start gap-4 border-b border-line p-5">
           <CheckCircle2 className="size-9 shrink-0 text-ok" />
           <div className="min-w-0 flex-1">
             <h2 className="text-2xl font-semibold">Consumo del evento</h2>
-            <p className="text-muted">Cierre cargado por {c.actor} el {fDateTime(c.createdAt)}.</p>
+            <p className="text-muted">Conteo final cargado por {c.actor} el {fDateTime(c.createdAt)}.</p>
           </div>
           {c.total != null && (
             <div className="rounded-xl bg-gold-soft px-4 py-2 text-right">
@@ -358,7 +367,7 @@ function CloseSummary({ s, reload, mode }: { s: EventStockState; reload: () => P
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead>
-                <tr><th>Producto</th><th className="text-right">Había</th><th className="text-right">Quedaron</th><th className="text-right">Consumo</th><th className="text-right">Repuesto</th>{s.canSeeCosts && <th className="text-right">Costo</th>}</tr>
+                <tr><th>Producto</th><th className="text-right">Había</th><th className="text-right">Quedaron</th><th className="text-right">Consumo</th>{s.canSeeCosts && <th className="text-right">Costo</th>}</tr>
               </thead>
               <tbody>
                 {lines.map((l) => (
@@ -367,7 +376,6 @@ function CloseSummary({ s, reload, mode }: { s: EventStockState; reload: () => P
                     <td className="text-right tabular-nums">{fQty(l.expected)}</td>
                     <td className="text-right tabular-nums">{fQty(l.counted)}</td>
                     <td className={cx("text-right font-semibold tabular-nums", l.consumed < 0 && "text-warn")}>{fQty(l.consumed)} <span className="text-xs font-normal text-muted">{l.unit}</span></td>
-                    <td className="text-right tabular-nums">{fQty(l.restocked)}</td>
                     {s.canSeeCosts && <td className="text-right tabular-nums">{fMoney(l.cost)}</td>}
                   </tr>
                 ))}
@@ -375,23 +383,32 @@ function CloseSummary({ s, reload, mode }: { s: EventStockState; reload: () => P
             </table>
           </div>
         )}
-        {short.length > 0 && (
-          <div className="flex items-start gap-2 border-t border-line bg-warn-soft/50 px-5 py-3 text-sm text-warn">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            <span>El salón no quedó completo en: {short.map((p) => `${p.name} (faltan ${fQty(missingInSalon(p))})`).join(", ")}. No había suficiente en el Rancho.</span>
-          </div>
-        )}
       </section>
+      {short.length > 0 && (restocking ? (
+        <TransferPanel s={s} eventId={eventId} reload={reload} disabled={disabled} onDone={() => setRestocking(false)}
+          title="Reponer el salón desde el Rancho" subtitle="Esto es lo que falta para volver al objetivo. Revisá las cantidades que pasás y confirmá." />
+      ) : (
+        <div className="card flex flex-wrap items-center gap-3 p-4">
+          <AlertTriangle className="size-6 shrink-0 text-warn" />
+          <p className="min-w-48 flex-1 text-sm text-ink/80">
+            El salón está por debajo del objetivo en: {short.map((p) => `${p.name} (faltan ${fQty(missingInSalon(p))})`).join(", ")}.
+            {!anyRancho && " No hay stock en el Rancho para reponer."}
+          </p>
+          {anyRancho && <button className="btn-gold min-h-12" onClick={() => setRestocking(true)} disabled={disabled}><ArrowRightLeft className="size-4" /> Reponer ahora</button>}
+        </div>
+      ))}
+      <History title="Pases de este evento" ops={s.preps.filter((o) => o.type === "PREP" && o.createdAt > c.createdAt)} canVoid={s.canVoid} reload={reload} />
       {s.canVoid && (
         <div className="flex flex-wrap justify-end gap-2">
           {mode === "admin" && <Link href="/stock?tab=consumo" className="btn-outline btn-sm">Ver consumo de todos los eventos</Link>}
-          <VoidButton opId={c.id} label="Anular cierre para rehacerlo" reload={reload}
-            question="Se va a anular el cierre: el salón y el rancho vuelven a como estaban antes del conteo. ¿Continuar?" />
+          <VoidButton opId={c.id} label="Anular conteo final para rehacerlo" reload={reload}
+            question="Se va a anular el conteo final: el salón vuelve a como estaba antes del conteo. ¿Continuar?" />
         </div>
       )}
     </div>
   );
 }
+
 
 function VoidButton({ opId, label, question, reload }: { opId: string; label: string; question: string; reload: () => Promise<unknown> }) {
   const toast = useToast();

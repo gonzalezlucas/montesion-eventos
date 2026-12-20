@@ -59,7 +59,7 @@ export type EventStockState = {
 
 export const OP_LABEL: Record<OperationVM["type"], string> = {
   PURCHASE: "Ingreso de mercadería",
-  PREP: "Pase al salón (antes del evento)",
+  PREP: "Pase al salón (evento)",
   CLOSE: "Cierre del evento",
   TRANSFER: "Pase al salón",
   ADJUST: "Ajuste de inventario",
