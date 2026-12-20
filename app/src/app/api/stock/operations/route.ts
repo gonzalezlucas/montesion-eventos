@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { route, ok, readJson, fail } from "@/lib/api";
-import { requireApiUser, ALL_ROLES } from "@/lib/auth";
+import { requireApiUser, STOCK_STAFF, isManager } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { createOperation, listOperations, saveAliases } from "@/lib/stockServer";
 import { OP_LABEL, round2 } from "@/lib/stock";
@@ -22,17 +22,21 @@ const schema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("PREP"), eventId, notes, lines: z.array(z.object({ productId: uuid, quantity: positive })).min(1, "No hay nada para pasar al salón.").max(500) }),
   z.object({ type: z.literal("TRANSFER"), notes, lines: z.array(z.object({ productId: uuid, quantity: positive })).min(1, "Cargá al menos un producto.").max(500) }),
   z.object({ type: z.literal("CLOSE"), eventId, notes, lines: z.array(z.object({ productId: uuid, counted: qty, restock: qty })).min(1, "Cargá el conteo del salón.").max(500) }),
-  z.object({ type: z.literal("ADJUST"), notes, lines: z.array(z.object({ productId: uuid, warehouse: z.enum(["SALON", "RANCHO"]), counted: qty })).min(1, "Cargá al menos un producto.").max(1000) }),
+  z.object({ type: z.literal("ADJUST"), eventId: eventId.optional(), notes, lines: z.array(z.object({ productId: uuid, warehouse: z.enum(["SALON", "RANCHO"]), counted: qty })).min(1, "Cargá al menos un producto.").max(1000) }),
 ]);
 
-// Recepción (el personal en la tablet) puede completar el salón y cargar el cierre del evento.
-const STAFF_TYPES = new Set(["PREP", "CLOSE"]);
+// El personal (recepción y empleado de bebidas) puede completar el salón, contarlo antes del evento
+// y cargar el cierre. El resto (ingresos, ajustes generales, anular) es sólo para administración.
+function staffAllowed(b: z.infer<typeof schema>) {
+  if (b.type === "PREP" || b.type === "CLOSE") return true;
+  return b.type === "ADJUST" && Boolean(b.eventId) && b.lines.every((l) => l.warehouse === "SALON");
+}
 
 export const GET = route(async (req) => {
-  const me = await requireApiUser(ALL_ROLES);
+  const me = await requireApiUser(STOCK_STAFF);
   const sp = new URL(req.url).searchParams;
   const ev = sp.get("eventId");
-  if (me.role === "RECEPTION" && !ev) return fail(403, "No tenés permisos para esta acción.");
+  if (!isManager(me) && !ev) return fail(403, "No tenés permisos para esta acción.");
   const type = sp.get("type");
   const operations = await listOperations(
     me,
@@ -46,11 +50,11 @@ export const GET = route(async (req) => {
 });
 
 export const POST = route(async (req) => {
-  const me = await requireApiUser(ALL_ROLES);
+  const me = await requireApiUser(STOCK_STAFF);
   const b = schema.parse(await readJson(req));
-  if (me.role === "RECEPTION" && !STAFF_TYPES.has(b.type)) return fail(403, "No tenés permisos para esta acción.");
+  if (!isManager(me) && !staffAllowed(b)) return fail(403, "No tenés permisos para esta acción.");
   let ev: { id: string; title: string; status: string } | null = null;
-  if ("eventId" in b) {
+  if ("eventId" in b && b.eventId) {
     ev = await prisma.event.findUnique({ where: { id: b.eventId }, select: { id: true, title: true, status: true } });
     if (!ev) return fail(404, "Evento no encontrado.");
     if (ev.status === "CANCELLED") return fail(400, "El evento está cancelado.");
@@ -59,7 +63,7 @@ export const POST = route(async (req) => {
   if (b.type === "PURCHASE" && b.aliases?.length) await saveAliases(b.aliases);
   await audit({
     user: me, eventId: ev?.id, entity: "stock", entityId: id,
-    action: `${OP_LABEL[b.type]}: ${b.lines.length} producto${b.lines.length === 1 ? "" : "s"}${ev ? ` (${ev.title})` : ""}`,
+    action: `${b.type === "ADJUST" && ev ? "Conteo del salón antes del evento" : OP_LABEL[b.type]}: ${b.lines.length} producto${b.lines.length === 1 ? "" : "s"}${ev ? ` (${ev.title})` : ""}`,
   });
   return ok({ id });
 });

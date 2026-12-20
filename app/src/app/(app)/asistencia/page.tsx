@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClipboardCheck, Users, CalendarClock, Wine } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { requirePageUser } from "@/lib/auth";
+import { requirePageUser, ALL_ROLES } from "@/lib/auth";
 import { fmt, fmtDate, startOfTodayUtc } from "@/lib/tz";
 import { Empty } from "@/components/ui";
 import { cx } from "@/lib/cx";
@@ -9,7 +9,7 @@ import { cx } from "@/lib/cx";
 export const metadata = { title: "Control de asistencia / Cronograma" };
 
 export default async function AttendanceIndex() {
-  await requirePageUser();
+  await requirePageUser(ALL_ROLES);
   const today = startOfTodayUtc();
   const from = new Date(today.getTime() - 864e5);
   const to = new Date(today.getTime() + 15 * 864e5);

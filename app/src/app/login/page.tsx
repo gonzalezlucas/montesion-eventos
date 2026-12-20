@@ -1,6 +1,6 @@
 import { Credit } from "@/components/Credit";
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, homePath } from "@/lib/auth";
 import { LoginForm } from "./LoginForm";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
@@ -9,7 +9,7 @@ export const metadata = { title: "Iniciar sesión" };
 
 export default async function LoginPage() {
   const u = await getSessionUser();
-  if (u) redirect(u.role === "RECEPTION" ? "/asistencia" : "/");
+  if (u) redirect(homePath(u.role));
   return (
     <div className="relative flex min-h-dvh items-center justify-center bg-cream px-4 py-10">
       <div className="absolute top-4 right-4"><ThemeToggle /></div>

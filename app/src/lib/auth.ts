@@ -88,7 +88,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 export async function requirePageUser(roles?: Role[]): Promise<SessionUser> {
   const u = await getSessionUser();
   if (!u) redirect("/login");
-  if (roles && !roles.includes(u.role)) redirect(u.role === "RECEPTION" ? "/asistencia" : "/");
+  if (roles && !roles.includes(u.role)) redirect(homePath(u.role));
   return u;
 }
 
@@ -107,7 +107,17 @@ export async function requireApiUser(roles?: Role[]): Promise<SessionUser> {
 }
 
 export const MANAGERS: Role[] = ["ADMIN", "ORGANIZER"];
+/** Todos menos el empleado de bebidas, que sólo entra a la parte de bebidas. */
 export const ALL_ROLES: Role[] = ["ADMIN", "ORGANIZER", "RECEPTION"];
+/** Quienes pueden completar el salón y cargar conteos de un evento. */
+export const STOCK_STAFF: Role[] = ["ADMIN", "ORGANIZER", "RECEPTION", "STOCK"];
+
+export const isManager = (u: Pick<SessionUser, "role">) => u.role === "ADMIN" || u.role === "ORGANIZER";
+
+/** Pantalla de inicio de cada perfil. */
+export function homePath(role: Role) {
+  return role === "RECEPTION" ? "/asistencia" : role === "STOCK" ? "/bebidas" : "/";
+}
 
 export function canAddLate(u: SessionUser) {
   return u.role !== "RECEPTION" || u.canAddLateGuests;

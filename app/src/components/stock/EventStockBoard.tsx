@@ -63,7 +63,7 @@ export function EventStockBoard({ eventId, mode }: { eventId: string; mode: "adm
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-surface p-1.5 ring-1 ring-line">
         {([
-          ["prep", "1. Antes del evento", "Completar el salón", ArrowRightLeft],
+          ["prep", "1. Antes del evento", "Contar y completar el salón", ArrowRightLeft],
           ["close", "2. Al terminar", "Contar y reponer", ClipboardList],
         ] as const).map(([k, t, sub, Icon]) => (
           <button key={k} onClick={() => setStep(k)}
@@ -84,6 +84,7 @@ function PrepStep({ s, eventId, reload, disabled }: { s: EventStockState; eventI
   const toast = useToast();
   const [qty, setQty] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [counting, setCounting] = useState(false);
   const missing = s.products.filter((p) => missingInSalon(p) > 0);
   const value = (p: ProductVM) => qty[p.id] ?? fQty(suggestedTransfer(p)).replace(/\./g, "");
 
@@ -105,8 +106,15 @@ function PrepStep({ s, eventId, reload, disabled }: { s: EventStockState; eventI
     }
   };
 
+  if (counting) return <PreCount s={s} eventId={eventId} reload={reload} disabled={disabled} onDone={() => { setCounting(false); setQty({}); }} />;
+
   return (
     <div className="grid gap-4">
+      <div className="card flex flex-wrap items-center gap-3 p-4">
+        <ClipboardList className="size-6 shrink-0 text-gold" />
+        <p className="min-w-48 flex-1 text-sm text-ink/80">¿Querés asegurarte de lo que hay? Contá el salón antes de pasar mercadería: si falta algo, se corrige y no se carga como consumo de esta fiesta.</p>
+        <button className="btn-outline min-h-12" onClick={() => setCounting(true)} disabled={disabled}><ClipboardList className="size-4" /> Contar el salón</button>
+      </div>
       {missing.length === 0 ? (
         <div className="card flex items-center gap-4 p-6">
           <PackageCheck className="size-10 shrink-0 text-ok" />
@@ -153,8 +161,73 @@ function PrepStep({ s, eventId, reload, disabled }: { s: EventStockState; eventI
           </div>
         </section>
       )}
-      <History title="Pases registrados para este evento" ops={s.preps} canVoid={s.canVoid} reload={reload} />
+      <History title="Conteos y pases de este evento" ops={s.preps} canVoid={s.canVoid} reload={reload} />
     </div>
+  );
+}
+
+function PreCount({ s, eventId, reload, disabled, onDone }: { s: EventStockState; eventId: string; reload: () => Promise<unknown>; disabled: boolean; onDone: () => void }) {
+  const toast = useToast();
+  const [counted, setCounted] = useState<Record<string, string>>({});
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const products = s.products.filter((p) => p.salonTarget > 0 || p.stockSalon > 0);
+  const pending = products.filter((p) => parseQty(counted[p.id]) == null);
+  const save = async () => {
+    setTried(true);
+    if (pending.length) return toast("error", `Falta contar ${pending.length === 1 ? pending[0].name : `${pending.length} productos`}. Si no hay, poné 0.`);
+    const diffs = products.filter((p) => parseQty(counted[p.id]) !== p.stockSalon);
+    setBusy(true);
+    try {
+      if (diffs.length)
+        await api("/api/stock/operations", {
+          body: { type: "ADJUST", eventId, notes: "Conteo del salón antes del evento", lines: diffs.map((p) => ({ productId: p.id, warehouse: "SALON", counted: parseQty(counted[p.id]) })) },
+        });
+      toast("ok", diffs.length ? `Conteo guardado: ${diffs.length} producto${diffs.length === 1 ? "" : "s"} con diferencia.` : "Conteo guardado: todo coincide.");
+      await reload();
+      onDone();
+    } catch (e) {
+      toast("error", (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card overflow-hidden">
+      <div className="border-b border-line p-5">
+        <h2 className="text-2xl font-semibold">Contar el salón antes de la fiesta</h2>
+        <p className="text-muted">Anotá cuánto hay de cada producto en el salón. Después se calcula lo que falta pasar desde el Rancho.</p>
+      </div>
+      <div className="divide-y divide-line">
+        {byCategory(products).map(([cat, items]) => (
+          <div key={cat}>
+            <div className="bg-cream px-5 py-2 text-xs font-semibold tracking-wider text-muted uppercase">{cat}</div>
+            {items.map((p) => {
+              const c = parseQty(counted[p.id]);
+              return (
+                <div key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                  <div className="min-w-44 flex-1">
+                    <div className="text-lg font-medium">{p.name}</div>
+                    <div className="text-sm text-muted">
+                      Según el sistema: {fQty(p.stockSalon)} {p.unit} · completo: {fQty(p.salonTarget)}
+                      {c != null && c !== p.stockSalon && <b className={cx("ml-2", c < p.stockSalon ? "text-warn" : "text-ok")}>{c < p.stockSalon ? `faltan ${fQty(p.stockSalon - c)}` : `sobran ${fQty(c - p.stockSalon)}`}</b>}
+                    </div>
+                  </div>
+                  <QtyInput big label={`${p.name}, cuántos hay`} placeholder="?" value={counted[p.id] ?? ""} invalid={tried && c == null}
+                    onChange={(x) => setCounted((q) => ({ ...q, [p.id]: x }))} disabled={disabled} />
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
+        <button className="btn-ghost" onClick={onDone}>Cancelar</button>
+        <button className="btn-gold min-h-14 px-6 text-base" onClick={save} disabled={busy || disabled}>
+          {busy ? <Spinner /> : <ClipboardList className="size-5" />} Guardar conteo
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -354,11 +427,14 @@ function History({ title, ops, canVoid, reload }: { title: string; ops: EventSto
               <span className="text-muted">· {o.actor}</span>
               {o.voidedAt && <span className="badge bg-bad-soft text-bad">Anulado por {o.voidedBy}</span>}
               {canVoid && !o.voidedAt && (
-                <span className="ml-auto"><VoidButton opId={o.id} label="Anular" reload={reload} question="Se va a anular este pase: las cantidades vuelven del Salón al Rancho. ¿Continuar?" /></span>
+                <span className="ml-auto"><VoidButton opId={o.id} label="Anular" reload={reload} question={o.type === "ADJUST" ? "Se va a anular este conteo: el salón vuelve a las cantidades anteriores. ¿Continuar?" : "Se va a anular este pase: las cantidades vuelven del Salón al Rancho. ¿Continuar?"} /></span>
               )}
             </div>
             <div className="mt-1 text-sm text-ink/80">
-              {o.movements.filter((m) => m.warehouse === "SALON").map((m) => `${m.productName}: ${fQty(m.delta)}`).join(" · ")}
+              <span className="font-medium">{o.type === "ADJUST" ? "Conteo del salón: " : "Pase al salón: "}</span>
+              {o.type === "ADJUST"
+                ? o.movements.map((m) => `${m.productName} ${fQty(m.counted)} (${m.delta > 0 ? "+" : ""}${fQty(m.delta)})`).join(" · ")
+                : o.movements.filter((m) => m.warehouse === "SALON").map((m) => `${m.productName}: ${fQty(m.delta)}`).join(" · ")}
             </div>
           </li>
         ))}

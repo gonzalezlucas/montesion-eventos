@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
-import { HttpError, type SessionUser } from "./auth";
+import { HttpError, isManager, type SessionUser } from "./auth";
 import { notifyManagers } from "./notifications";
 import { fmt } from "./tz";
 import type { Prisma, Product, Warehouse, StockReason, StockOpType } from "@/generated/prisma/client";
@@ -9,7 +9,7 @@ import { round2, fQty, type ProductVM, type OperationVM, type ConsumptionLine, t
 
 type Tx = Prisma.TransactionClient;
 const n = (d: Prisma.Decimal | number | null | undefined) => (d == null ? 0 : Number(d));
-export const seesCosts = (u: SessionUser) => u.role !== "RECEPTION";
+export const seesCosts = (u: SessionUser) => isManager(u);
 
 export function productVM(p: Product, costs: boolean): ProductVM {
   return {
@@ -77,7 +77,7 @@ export async function eventStockState(eventId: string, u: SessionUser): Promise<
   if (!e) throw new HttpError(404, "Evento no encontrado.");
   const [products, ops] = await Promise.all([
     listProducts(u),
-    listOperations(u, { eventId, type: { in: ["PREP", "CLOSE"] } }),
+    listOperations(u, { eventId, type: { in: ["PREP", "CLOSE", "ADJUST"] } }),
   ]);
   const closeOp = ops.find((o) => o.type === "CLOSE" && !o.voidedAt) ?? null;
   const lines = closeOp ? consumptionLines(closeOp) : [];
@@ -85,9 +85,9 @@ export async function eventStockState(eventId: string, u: SessionUser): Promise<
   return {
     event: { id: e.id, title: e.title, startsAt: e.startsAt.toISOString(), status: e.status },
     canSeeCosts: costs,
-    canVoid: u.role !== "RECEPTION",
+    canVoid: isManager(u),
     products,
-    preps: ops.filter((o) => o.type === "PREP"),
+    preps: ops.filter((o) => o.type === "PREP" || o.type === "ADJUST"),
     close: closeOp ? { ...closeOp, lines, total: costs ? round2(lines.reduce((a, l) => a + (l.cost ?? 0), 0)) : null } : null,
   };
 }
@@ -137,7 +137,7 @@ export type OpInput =
   | { type: "PURCHASE"; notes?: string | null; lines: { productId: string; quantity: number; unitCost?: number | null }[] }
   | { type: "PREP" | "TRANSFER"; eventId?: string | null; notes?: string | null; lines: { productId: string; quantity: number }[] }
   | { type: "CLOSE"; eventId: string; notes?: string | null; lines: { productId: string; counted: number; restock: number }[] }
-  | { type: "ADJUST"; notes?: string | null; lines: { productId: string; warehouse: Warehouse; counted: number }[] };
+  | { type: "ADJUST"; eventId?: string | null; notes?: string | null; lines: { productId: string; warehouse: Warehouse; counted: number }[] };
 
 export async function createOperation(u: SessionUser, input: OpInput) {
   const opId = await prisma.$transaction(async (tx) => {

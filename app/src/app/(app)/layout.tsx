@@ -1,4 +1,4 @@
-import { requirePageUser } from "@/lib/auth";
+import { requirePageUser, isManager } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
 import { pendingCompletion } from "@/lib/notifications";
 import { prisma } from "@/lib/db";
@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const path = (await headers()).get("x-pathname") || "";
   if (user.mustChangePassword && !path.startsWith("/perfil")) redirect("/perfil?primer=1");
   let pending: { id: string; title: string; startsAt: string; guests: number; present: number }[] = [];
-  if (user.role !== "RECEPTION") {
+  if (isManager(user)) {
     const now = new Date();
     const list = (await pendingCompletion()).filter((e) => !e.remindAfter || e.remindAfter < now).slice(0, 5);
     pending = await Promise.all(

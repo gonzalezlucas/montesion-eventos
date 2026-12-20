@@ -25,6 +25,7 @@ export const ROLES = {
   ADMIN: "Administrador",
   ORGANIZER: "Organizador",
   RECEPTION: "Recepción",
+  STOCK: "Bebidas (empleado)",
 } as const;
 
 export const VENDOR_ROLES = [
