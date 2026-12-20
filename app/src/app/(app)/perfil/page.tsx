@@ -1,4 +1,4 @@
-import { requirePageUser } from "@/lib/auth";
+import { requirePageUser, homePath } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { fmtDateTime } from "@/lib/tz";
 import { ROLES } from "@/lib/labels";
@@ -26,7 +26,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
       </div>
       <div className="card p-5">
         <h2 className="mb-4 text-2xl font-semibold">Cambiar contraseña</h2>
-        <PasswordForm redirectTo={me.role === "RECEPTION" ? "/asistencia" : "/"} />
+        <PasswordForm redirectTo={homePath(me.role)} />
       </div>
     </div>
   );

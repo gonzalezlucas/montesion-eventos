@@ -12,18 +12,19 @@ import { cx, ToastProvider } from "./ui";
 import { ThemeToggle } from "./ThemeToggle";
 import { PendingCompletion, type PendingEvent } from "./PendingCompletion";
 
-type U = { name: string; role: "ADMIN" | "ORGANIZER" | "RECEPTION"; username: string };
+type U = { name: string; role: "ADMIN" | "ORGANIZER" | "RECEPTION" | "STOCK"; username: string };
 const NAV = [
   { href: "/", label: "Inicio", icon: Home, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/calendario", label: "Calendario", icon: CalendarDays, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/eventos", label: "Eventos", icon: PartyPopper, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/asistencia", label: "Asistencia / Cronograma", icon: ClipboardCheck, roles: ["ADMIN", "ORGANIZER", "RECEPTION"] },
+  { href: "/bebidas", label: "Bebidas", icon: Wine, roles: ["STOCK"] },
   { href: "/stock", label: "Stock de bebidas", icon: Wine, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/usuarios", label: "Usuarios", icon: Users, roles: ["ADMIN"] },
   { href: "/estadisticas", label: "Estadísticas", icon: BarChart3, roles: ["ADMIN", "ORGANIZER"] },
   { href: "/configuracion", label: "Configuración", icon: Settings, roles: ["ADMIN"] },
 ];
-const ROLE_LABEL = { ADMIN: "Administrador", ORGANIZER: "Organizador", RECEPTION: "Recepción" };
+const ROLE_LABEL = { ADMIN: "Administrador", ORGANIZER: "Organizador", RECEPTION: "Recepción", STOCK: "Bebidas" };
 
 type Notif = { id: string; title: string; body: string | null; link: string | null; readAt: string | null; createdAt: string };
 
@@ -116,13 +117,13 @@ export function AppShell({ user, pending, children }: { user: U; pending: Pendin
             <img src="/api/logo" alt="Montesion" className="logo-img h-8 w-auto lg:hidden" />
             <div className="flex-1" />
             <ThemeToggle />
-            {user.role !== "RECEPTION" && <Bell_ />}
+            {(user.role === "ADMIN" || user.role === "ORGANIZER") && <Bell_ />}
             <UserMenu user={user} />
           </header>
           <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 sm:py-7">{children}</main>
         </div>
       </div>
-      {user.role !== "RECEPTION" && <PendingCompletion events={pending} />}
+      {(user.role === "ADMIN" || user.role === "ORGANIZER") && <PendingCompletion events={pending} />}
     </ToastProvider>
   );
 }

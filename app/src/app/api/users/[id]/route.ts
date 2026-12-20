@@ -7,7 +7,7 @@ import { audit } from "@/lib/audit";
 const schema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   email: z.string().trim().email("Email inválido.").max(120).optional().or(z.literal("")),
-  role: z.enum(["ADMIN", "ORGANIZER", "RECEPTION"]).optional(),
+  role: z.enum(["ADMIN", "ORGANIZER", "RECEPTION", "STOCK"]).optional(),
   canAddLateGuests: z.boolean().optional(),
   active: z.boolean().optional(),
   resetPassword: z.string().optional(),
@@ -41,7 +41,7 @@ export const PATCH = route<{ id: string }>(async (req, { params }) => {
     data.mustChangePassword = false;
   }
   const role = (data.role as string) ?? target.role;
-  if (role !== "RECEPTION") data.canAddLateGuests = true;
+  if (role && role !== "RECEPTION") data.canAddLateGuests = role !== "STOCK";
 
   await prisma.user.update({ where: { id }, data });
   if (body.active === false || body.resetPassword) await prisma.session.deleteMany({ where: { userId: id } });

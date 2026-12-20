@@ -19,7 +19,7 @@ const createSchema = z.object({
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,40}$/, "El usuario debe tener entre 3 y 40 caracteres (letras, números, punto, guion)."),
   name: z.string().trim().min(2, "Ingresá el nombre.").max(80),
   email: z.string().trim().email("Email inválido.").max(120).optional().or(z.literal("")),
-  role: z.enum(["ADMIN", "ORGANIZER", "RECEPTION"]),
+  role: z.enum(["ADMIN", "ORGANIZER", "RECEPTION", "STOCK"]),
   canAddLateGuests: z.boolean().optional(),
   password: z.string(),
 });
@@ -36,7 +36,7 @@ export const POST = route(async (req) => {
       name: data.name,
       email: data.email || null,
       role: data.role,
-      canAddLateGuests: data.role !== "RECEPTION" ? true : Boolean(data.canAddLateGuests),
+      canAddLateGuests: data.role === "RECEPTION" ? Boolean(data.canAddLateGuests) : data.role !== "STOCK",
       passwordHash: await hashPassword(data.password),
       mustChangePassword: false,
     },

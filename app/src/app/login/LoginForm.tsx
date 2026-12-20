@@ -17,7 +17,7 @@ export function LoginForm() {
     setError("");
     try {
       const r = await api<{ role: string; mustChangePassword: boolean }>("/api/auth/login", { body: { username, password } });
-      window.location.href = r.mustChangePassword ? "/perfil?primer=1" : r.role === "RECEPTION" ? "/asistencia" : "/";
+      window.location.href = r.mustChangePassword ? "/perfil?primer=1" : r.role === "RECEPTION" ? "/asistencia" : r.role === "STOCK" ? "/bebidas" : "/";
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

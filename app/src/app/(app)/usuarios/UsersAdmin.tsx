@@ -11,6 +11,7 @@ const PERMS: Record<string, string> = {
   ADMIN: "Acceso completo, configuración y creación de usuarios.",
   ORGANIZER: "Crear eventos, editar invitados, importar archivos y gestionar fiestas.",
   RECEPTION: "Consultar invitados y registrar asistencias.",
+  STOCK: "Sólo bebidas: ve los eventos, completa el salón desde el rancho y hace los conteos antes y después de la fiesta. No ve precios ni el resto del sistema.",
 };
 
 function genPassword() {
