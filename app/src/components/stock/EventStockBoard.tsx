@@ -42,8 +42,9 @@ export function EventStockBoard({ eventId, mode }: { eventId: string; mode: "adm
 
   useEffect(() => {
     load().then((r) => {
-      // Si el evento ya empezó, lo más probable es que haya que cargar el cierre.
-      if (r && (r.close || new Date(r.event.startsAt).getTime() < Date.now())) setStep("close");
+      // Arranca en «Antes del evento»; sólo pasa a «Al terminar» si el cierre ya está cargado
+      // o si la fiesta ya terminó (hora de fin, o 6 horas después del inicio si no tiene).
+      if (r && (r.close || new Date(r.event.endsAt).getTime() < Date.now())) setStep("close");
     });
   }, [load]);
 

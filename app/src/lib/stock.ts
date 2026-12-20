@@ -49,7 +49,7 @@ export type ConsumptionLine = {
 };
 
 export type EventStockState = {
-  event: { id: string; title: string; startsAt: string; status: string };
+  event: { id: string; title: string; startsAt: string; endsAt: string; status: string };
   canSeeCosts: boolean;
   canVoid: boolean;
   products: ProductVM[];
