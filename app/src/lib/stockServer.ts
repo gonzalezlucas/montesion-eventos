@@ -4,6 +4,7 @@ import { HttpError, type SessionUser } from "./auth";
 import { notifyManagers } from "./notifications";
 import { fmt } from "./tz";
 import type { Prisma, Product, Warehouse, StockReason, StockOpType } from "@/generated/prisma/client";
+import { normText } from "./invoice";
 import { round2, fQty, type ProductVM, type OperationVM, type ConsumptionLine, type EventStockState } from "./stock";
 
 type Tx = Prisma.TransactionClient;
@@ -227,5 +228,14 @@ export async function checkLowStock(productIds: string[]) {
       link: "/stock",
       dedupeKey: `stock-low:${p.id}:${day}`,
     }).catch(() => {});
+  }
+}
+
+/** Guarda cómo figura cada producto en las facturas del proveedor. */
+export async function saveAliases(list: { text: string; productId: string; factor: number }[]) {
+  for (const a of list) {
+    const text = normText(a.text).slice(0, 200);
+    if (text.length < 3) continue;
+    await prisma.productAlias.upsert({ where: { text }, create: { text, productId: a.productId, factor: a.factor }, update: { productId: a.productId, factor: a.factor } });
   }
 }

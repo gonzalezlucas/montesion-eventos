@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { route, ok, readJson, fail } from "@/lib/api";
 import { requireApiUser, ALL_ROLES } from "@/lib/auth";
 import { audit } from "@/lib/audit";
-import { createOperation, listOperations } from "@/lib/stockServer";
+import { createOperation, listOperations, saveAliases } from "@/lib/stockServer";
 import { OP_LABEL, round2 } from "@/lib/stock";
 
 const uuid = z.string().regex(/^[0-9a-f-]{36}$/i, "Producto inválido.");
@@ -13,7 +13,12 @@ const notes = z.string().max(500, "La nota es demasiado larga.").optional().null
 const eventId = z.string().regex(/^[0-9a-f-]{36}$/i, "Evento inválido.");
 
 const schema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("PURCHASE"), notes, lines: z.array(z.object({ productId: uuid, quantity: positive, unitCost: qty.optional().nullable() })).min(1, "Cargá al menos un producto.").max(500) }),
+  z.object({
+    type: z.literal("PURCHASE"), notes,
+    lines: z.array(z.object({ productId: uuid, quantity: positive, unitCost: qty.optional().nullable() })).min(1, "Cargá al menos un producto.").max(500),
+    // Cómo figuraba cada producto en la factura, para reconocerlo solo la próxima vez.
+    aliases: z.array(z.object({ text: z.string().max(200), productId: uuid, factor: positive })).max(500).optional(),
+  }),
   z.object({ type: z.literal("PREP"), eventId, notes, lines: z.array(z.object({ productId: uuid, quantity: positive })).min(1, "No hay nada para pasar al salón.").max(500) }),
   z.object({ type: z.literal("TRANSFER"), notes, lines: z.array(z.object({ productId: uuid, quantity: positive })).min(1, "Cargá al menos un producto.").max(500) }),
   z.object({ type: z.literal("CLOSE"), eventId, notes, lines: z.array(z.object({ productId: uuid, counted: qty, restock: qty })).min(1, "Cargá el conteo del salón.").max(500) }),
@@ -51,6 +56,7 @@ export const POST = route(async (req) => {
     if (ev.status === "CANCELLED") return fail(400, "El evento está cancelado.");
   }
   const id = await createOperation(me, b);
+  if (b.type === "PURCHASE" && b.aliases?.length) await saveAliases(b.aliases);
   await audit({
     user: me, eventId: ev?.id, entity: "stock", entityId: id,
     action: `${OP_LABEL[b.type]}: ${b.lines.length} producto${b.lines.length === 1 ? "" : "s"}${ev ? ` (${ev.title})` : ""}`,
